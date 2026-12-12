@@ -1,0 +1,90 @@
+classdef MUETest < matlab.unittest.TestCase
+%MUETEST Tests of the plug-in class MUE: its controls, its reset, and validateAudioPlugin.
+
+    methods (TestClassSetup)
+        function addProjectFolderToPath(testCase)
+            % The tests run from the tests folder; +mue, +config and MUE.m
+            % are one folder up.
+            projectFolder = fileparts(fileparts(mfilename('fullpath')));
+            testCase.applyFixture(matlab.unittest.fixtures.PathFixture(projectFolder));
+        end
+    end
+
+    methods (Test)
+        function everyControlExtremeGivesFiniteOutput(testCase)
+            % Sets each numeric control to its lowest and highest value in
+            % turn and processes noise; the output must stay finite.
+            limits = { ...
+                'LowXoverHz', [20 20000]; 'HighXoverHz', [20 20000]; ...
+                'XoverP1', [0.5 4]; 'XoverP2', [0.5 4]; ...
+                'UpwardRatio', [1 10]; 'DownwardRatio', [1 20]; ...
+                'AttackMs', [0.1 200]; 'ReleaseMs', [0.1 2000]; 'FloorDb', [-90 -20]; ...
+                'LowTargetDb', [-60 0]; 'MidTargetDb', [-60 0]; 'HighTargetDb', [-60 0]; ...
+                'LowGainDb', [-24 12]; 'MidGainDb', [-24 12]; 'HighGainDb', [-24 12]; ...
+                'OutputGainDb', [-24 24]};
+            x = 0.2 * randn(2048, 2);
+            for k = 1:size(limits, 1)
+                for value = limits{k, 2}
+                    plugin = MUE;
+                    plugin.XoverType = MueXoverType.StateVariable12;
+                    plugin.(limits{k, 1}) = value;
+                    y = process(plugin, x);
+                    testCase.verifyTrue(all(isfinite(y(:))), ...
+                        sprintf('%s = %g', limits{k, 1}, value));
+                end
+            end
+        end
+
+        function switchesCanBeToggled(testCase)
+            % Every on/off control and both dropdowns run without error.
+            x = 0.2 * randn(1024, 2);
+            plugin = MUE;
+            plugin.Weighting = MueWeighting.FlatRMS;
+            plugin.Saturation = false;
+            plugin.ComponentVariation = false;
+            plugin.LRMismatch = false;
+            plugin.TempComp = false;
+            plugin.LowMute = true;
+            y = process(plugin, x);
+            testCase.verifySize(y, size(x));
+            testCase.verifyTrue(all(isfinite(y(:))));
+        end
+
+        function resetClearsTheMemory(testCase)
+            % After reset the same input must give the same output again
+            % (with nominal parts and no temperature drift).
+            x = 0.2 * randn(2048, 2);
+            plugin = MUE;
+            plugin.ComponentVariation = false;
+            first = process(plugin, x);
+            reset(plugin);
+            second = process(plugin, x);
+            testCase.verifyEqual(second, first, 'AbsTol', 1e-12);
+        end
+
+        function twoInstancesAreTwoDifferentUnits(testCase)
+            % Each instance draws its own part deviations, so two instances
+            % created at different times do not sound exactly the same.
+            x = 0.2 * randn(4096, 2);
+            first = MUE;
+            pause(0.01);
+            second = MUE;
+            testCase.verifyNotEqual(process(first, x), process(second, x));
+        end
+
+        function plugInPassesValidateAudioPlugin(testCase)
+            % MATLAB's own check of the plug-in interface: all sample rates,
+            % frame sizes and control extremes, plus C++ code generation
+            % when a compiler is configured.
+            compiler = mex.getCompilerConfigurations('C++', 'Selected');
+            if isempty(compiler)
+                command = "validateAudioPlugin -nomex MUE";
+            else
+                command = "validateAudioPlugin MUE";
+            end
+            report = evalc(command);
+            testCase.verifySubstring(report, 'Running testbench... passed.');
+            testCase.verifyTrue(~contains(report, 'failed', 'IgnoreCase', true), report);
+        end
+    end
+end

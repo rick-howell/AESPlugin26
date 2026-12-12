@@ -1,0 +1,23 @@
+# Generated plug-ins and build output
+build/
+*.vst
+*.vst3
+*.component
+*.mexmaca64
+*.mexmaci64
+*.mexw64
+*.mexa64
+codegen/
+slprj/
+
+# MATLAB and editor files
+*.asv
+*.m~
+.DS_Store
+
+# Text copies of the reference papers (made locally for reading)
+papers-text/
+
+# Rendered audio and figures produced by scripts (kept out unless added on purpose)
+scripts/output/
+audioplugin/

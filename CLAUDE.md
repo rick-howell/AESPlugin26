@@ -1,0 +1,108 @@
+# MUE: project rules for every Claude session
+
+MUE is a MATLAB `audioPlugin` for the AES MATLAB Plugin Student Hackathon (deadline: December 13, 2026, 2:00 PM EST). Three people work on it, each through an AI agent. Read this file and `FEATURES.md` before changing anything, and follow the skill `readable-audio-code`.
+
+## What the judges require (kickoff video)
+
+- The plug-in must contain a dynamic range compressor; new and unusual features raise the score.
+- Judges receive only the .m files, build the plug-in themselves (MATLAB R2026a, Apple Silicon) and read the code.
+- `MUE.m` must start with a comment block: what the plug-in does, what is new, which material it is for. Keep that block true after every change.
+- Sound quality and usefulness in a mix affect the score strongly. The look of the interface earns nothing.
+
+## Signal flow (`+mue/processFrame.m`)
+
+```
+in -> splitBands (crossover) -> per band:
+        computeFloor (band INPUT level and slope -> boost scale, floor cut)
+        runGainLoop  (detector on the gain element's OUTPUT -> computeGainDb -> gain element)
+        saturate, mute, band gain
+   -> sum of bands -> output gain -> out
+part deviations: drawComponentSet (once per instance) -> selectComponentSet (switches) -> makeLoopParams
+temperature: stepDrift (once per frame) -> makeLoopParams
+```
+
+## File map
+
+| File | Responsibility |
+|------|----------------|
+| `MUE.m` | Plug-in class: required comment block, controls (defaults and ranges), state storage. No DSP math. |
+| `MueXoverType.m`, `MueWeighting.m` | Enumerations behind the two dropdown controls. |
+| `+mue/processFrame.m` | The whole signal flow for one frame; calls the stage functions. |
+| `+mue/designCrossover.m`, `splitBands.m` | Crossover coefficients; band split with filter memory. |
+| `+mue/designKWeighting.m` | K-weighting (LUFS) biquads for any sample rate. |
+| `+mue/computeFloor.m`, `classifyTail.m`, `makeFloorParams.m` | Floor; tail-or-note classifier (off); floor coefficients. |
+| `+mue/runGainLoop.m` | Per-sample loop of one band: detector, stereo link, gain law, gain element. |
+| `+mue/computeGainDb.m`, `makeGainLaw.m` | Static gain law with knee and limits; slopes from ratios. |
+| `+mue/makeLoopParams.m` | Knobs + part deviations + temperature -> loop coefficients. |
+| `+mue/saturate.m` | Soft saturation after the gain element. |
+| `+mue/drawComponentSet.m`, `selectComponentSet.m`, `randomNormal.m`, `stepDrift.m` | Monte Carlo part model and temperature drift. |
+| `+mue/initState.m`, `resetState.m` | Memory between frames. |
+| `+config/internalValues.m` | Every fixed design value that is not a control. |
+| `+config/componentSpread.m` | Part tolerances. |
+| `tests/` | One `matlab.unittest` class per function group. |
+| `scripts/` | `checkAll.m`, measurement plots, offline render, build. Not needed by the plug-in. |
+
+## Rules
+
+1. **Where numbers live.** Control defaults and ranges: `MUE.m` only (and the table below). Every other design value: `+config/internalValues.m` or `+config/componentSpread.m`. No numbers typed inside `+mue` except physical or mathematical constants.
+2. **Function contracts.** Do not change the inputs or outputs of a `+mue` function without updating its help block, its test, every caller and this file in the same commit.
+3. **Pure functions.** `+mue` functions get state in and return state out. No globals, no `persistent`, no plotting, no file access, no `rand` or `randn` (use `mue.randomNormal`).
+4. **Code generation.** Everything reachable from `MUE.process` must pass C++ code generation: fixed sizes, a struct gets all its fields before it is read, `coder.const(config.internalValues())` for constants. Use only MATLAB, Signal Processing Toolbox, DSP System Toolbox and Audio Toolbox there.
+5. **Extension points.** Advanced features have a marked place: `grep -rn "EXTENSION POINT" .` Each mark names a feature ID from `FEATURES.md`. Build the feature at its mark; keep the mark's comment up to date or remove it when the feature is done.
+6. **Before every commit:** `matlab -batch "addpath('scripts'); ok = checkAll(); exit(double(~ok))"` must print PASS (Code Analyzer clean, all tests pass, `validateAudioPlugin MUE` passes).
+7. **One feature, one branch.** Write your user's name in the feature's row in `FEATURES.md`, work on a branch named like `f26-gain-cell`, open a pull request. Sam merges.
+8. **Reasons.** When the team decides something, record the decision and its reason in the feature's row in `FEATURES.md`. The submission document is written from those rows.
+9. **Papers.** Cite a paper in a comment when an algorithm comes from it; give an equation number only after checking it in the PDF in `Research Papers/`.
+
+## Controls (defined in `MUE.m`)
+
+| Property | Display name | Range | Default |
+|----------|--------------|-------|---------|
+| `XoverType` | Xover Type | LinkwitzRiley24, StateVariable12 | LinkwitzRiley24 |
+| `LowXoverHz`, `HighXoverHz` | Low Xover, High Xover | 20 to 20000 Hz, log (lower value acts as the low crossover) | 120, 2500 |
+| `XoverP1`, `XoverP2` | P1, P2 Resonance | Q 0.5 to 4, log (state variable type only) | 0.5 |
+| `Weighting` | Weighting | KWeighted, FlatRMS | KWeighted |
+| `UpwardRatio` | Upward | 1 to 10, whole numbers | 2 |
+| `DownwardRatio` | Downward | 1 to 20, whole numbers | 4 |
+| `AttackMs` | Attack | 0.1 to 200 ms, log | 10 |
+| `ReleaseMs` | Release | 0.1 to 2000 ms, log | 100 |
+| `FloorDb` | Floor | -90 to -20 dB | -60 |
+| `LowTargetDb`, `MidTargetDb`, `HighTargetDb` | Low/Mid/High Target | -60 to 0 dB | -24 |
+| `LowGainDb`, `MidGainDb`, `HighGainDb` | Low/Mid/High Gain | -24 to +12 dB | 0 |
+| `LowMute`, `MidMute`, `HighMute` | Low/Mid/High Mute | Off, On | Off |
+| `Saturation` | Saturation | Off, On | On |
+| `ComponentVariation` | Part Variation | Off, On | On |
+| `LRMismatch` | L/R Mismatch | Off, On | On |
+| `TempComp` | Temp Comp | Off, On (On = no drift) | On |
+| `OutputGainDb` | Output | -24 to +24 dB | 0 |
+
+The controls sit on a 7-column grid defined at the end of `PluginInterface` in `MUE.m` (rows 2, 4, 6, 8 hold controls; rows 1, 3, 5, 7 hold their names). `parameterTuner(MUE)` shows the window without a DAW.
+
+Stereo in, stereo out, no added latency. Sample rates: every rate `validateAudioPlugin` tests (8 kHz to 192 kHz). Defaults are temporary until the listening tests.
+
+## Facts about the detector that surprise people
+
+- The detector averages power with separate rise and fall times. With Attack equal to Release it reads the mean-square (RMS) level; with a shorter Attack it reads higher, toward the peak level (about 2 to 3 dB higher on a sine).
+- Because it averages power and not dB, a large upward level step settles faster than the Attack value; a small step settles in about the Attack value (`config.internalValues().compensateLoopTimes`).
+- K-weighting with Attack and Release as averaging times is "LUFS-style". It is not a LUFS meter, which averages over a fixed 400 ms window.
+
+## Where to look when something sounds wrong
+
+| Symptom | Look in |
+|---------|---------|
+| Gain flutters or the level oscillates | `+mue/runGainLoop.m` (coefficient division by 1 + loop gain), `maxSmoothingCoeff` |
+| A band is too loud after silence, or note starts jump out | `maxBoostDb`, Attack, `+mue/saturate.m` |
+| Tails cut off too early or quiet notes disappear | `+mue/computeFloor.m`, `floorKneeDb`, `floorExpansionRatio`, classifier (F25) |
+| Coloration with all ratios at 1 | `+mue/designCrossover.m`, `tests/splitBandsTest.m` |
+| Clicks when a crossover knob moves | coefficients change once per frame in `+mue/processFrame.m` |
+| Left and right differ | `LRMismatch`, `+mue/drawComponentSet.m`, `stereoLinkPct` |
+| `validateAudioPlugin` fails at code generation | rule 4 above; the error names the file and line |
+
+## Commands
+
+```
+matlab -batch "addpath('scripts'); ok = checkAll(); exit(double(~ok))"   # full check
+matlab -batch "runtests('tests')"                                        # tests only
+matlab -batch "validateAudioPlugin MUE"                                  # plug-in check with code generation
+matlab -batch "generateAudioPlugin -au -outdir build MUE"                # Audio Unit, as the judges build it
+```

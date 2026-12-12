@@ -1,0 +1,125 @@
+classdef processFrameTest < matlab.unittest.TestCase
+%PROCESSFRAMETEST Tests of the whole signal flow (mue.processFrame) and of mue.saturate.
+
+    properties (Constant)
+        Fs = 48000
+    end
+
+    methods (Static)
+        function controls = defaultControls()
+            % The control values of a new MUE object, as the struct +mue expects.
+            controls.xoverType = 1;
+            controls.xoverHz = [120; 2500];
+            controls.xoverRes = [0.5; 0.5];
+            controls.weighting = 1;
+            controls.upwardRatio = 2;
+            controls.downwardRatio = 4;
+            controls.attackMs = 10;
+            controls.releaseMs = 100;
+            controls.floorDb = -60;
+            controls.targetDb = [-24; -24; -24];
+            controls.bandGainDb = [0; 0; 0];
+            controls.mute = [false; false; false];
+            controls.sidechainOn = [false; false; false];
+            controls.saturationOn = true;
+            controls.tempComp = true;
+            controls.outputGainDb = 0;
+        end
+
+        function components = nominalParts()
+            drawn = mue.drawComponentSet(1, 3, 2, config.componentSpread());
+            components = mue.selectComponentSet(drawn, false, false);
+        end
+    end
+
+    methods (TestClassSetup)
+        function addProjectFolderToPath(testCase)
+            % The tests run from the tests folder; +mue, +config and MUE.m
+            % are one folder up.
+            projectFolder = fileparts(fileparts(mfilename('fullpath')));
+            testCase.applyFixture(matlab.unittest.fixtures.PathFixture(projectFolder));
+        end
+    end
+
+    methods (Test)
+        function outputDoesNotDependOnFrameSize(testCase)
+            % The DAW chooses the frame size; the sound must not change with it.
+            controls = processFrameTest.defaultControls();
+            components = processFrameTest.nominalParts();
+            x = 0.1 * randn(2048, 2);
+            whole = mue.processFrame(x, x, mue.initState(3, 2, processFrameTest.Fs), controls, components);
+            for frame = [1, 64, 1024]
+                state = mue.initState(3, 2, processFrameTest.Fs);
+                pieces = zeros(size(x));
+                for first = 1:frame:size(x, 1)
+                    rows = first:(first + frame - 1);
+                    [pieces(rows, :), state] = mue.processFrame(x(rows, :), x(rows, :), state, controls, components);
+                end
+                testCase.verifyEqual(pieces, whole, 'AbsTol', 1e-9, sprintf('frame = %d', frame));
+            end
+        end
+
+        function allBandsMutedGivesSilence(testCase)
+            controls = processFrameTest.defaultControls();
+            controls.mute = [true; true; true];
+            x = 0.1 * randn(512, 2);
+            y = mue.processFrame(x, x, mue.initState(3, 2, processFrameTest.Fs), controls, processFrameTest.nominalParts());
+            testCase.verifyEqual(y, zeros(size(x)));
+        end
+
+        function ratiosOfOneLeaveTheLevelUnchanged(testCase)
+            % Ratios 1:1, no saturation, Floor at its lowest: the output
+            % level of a 1 kHz tone equals its input level.
+            controls = processFrameTest.defaultControls();
+            controls.upwardRatio = 1;
+            controls.downwardRatio = 1;
+            controls.saturationOn = false;
+            controls.floorDb = -90;
+            fs = processFrameTest.Fs;
+            t = (0:fs-1)' / fs;
+            x = 0.1 * sin(2*pi*1000*t) * [1 1];
+            y = mue.processFrame(x, x, mue.initState(3, 2, fs), controls, processFrameTest.nominalParts());
+            inputDb = 10 * log10(mean(x(fs/2:end, 1).^2));
+            outputDb = 10 * log10(mean(y(fs/2:end, 1).^2));
+            testCase.verifyEqual(outputDb, inputDb, 'AbsTol', 0.1);
+        end
+
+        function quietToneIsRaisedAndLoudToneIsLowered(testCase)
+            % The purpose of the plug-in: move each band toward its Target.
+            controls = processFrameTest.defaultControls();
+            controls.attackMs = 20;
+            controls.releaseMs = 20;
+            fs = processFrameTest.Fs;
+            t = (0:fs-1)' / fs;
+            tone = sin(2*pi*1000*t) * [1 1];
+            quiet = 10^(-45/20) * tone;
+            loud = 10^(-6/20) * tone;
+            parts = processFrameTest.nominalParts();
+            quietOut = mue.processFrame(quiet, quiet, mue.initState(3, 2, fs), controls, parts);
+            loudOut = mue.processFrame(loud, loud, mue.initState(3, 2, fs), controls, parts);
+            rmsDb = @(s) 10 * log10(mean(s(fs/2:end, 1).^2));
+            testCase.verifyGreaterThan(rmsDb(quietOut), rmsDb(quiet) + 3);
+            testCase.verifyLessThan(rmsDb(loudOut), rmsDb(loud) - 3);
+        end
+
+        function crossoverKnobsCanBeSwapped(testCase)
+            % The lower knob value always acts as the low crossover.
+            controls = processFrameTest.defaultControls();
+            swapped = controls;
+            swapped.xoverHz = flipud(controls.xoverHz);
+            x = 0.1 * randn(1024, 2);
+            parts = processFrameTest.nominalParts();
+            normalOut = mue.processFrame(x, x, mue.initState(3, 2, processFrameTest.Fs), controls, parts);
+            swappedOut = mue.processFrame(x, x, mue.initState(3, 2, processFrameTest.Fs), swapped, parts);
+            testCase.verifyEqual(swappedOut, normalOut, 'AbsTol', 1e-12);
+        end
+
+        function saturationKeepsSmallSignalsAndLimitsLargeOnes(testCase)
+            small = 0.001 * [1; -1; 0.5];
+            testCase.verifyEqual(mue.saturate(small, 1), small, 'RelTol', 1e-5);
+            large = [10; -10; 100];
+            testCase.verifyLessThan(abs(mue.saturate(large, 1)), 1 + 1e-12);
+            testCase.verifyEqual(mue.saturate(-0.7, 1), -mue.saturate(0.7, 1), 'AbsTol', 1e-15);
+        end
+    end
+end

@@ -1,0 +1,60 @@
+function v = internalValues()
+%INTERNALVALUES Fixed settings of MUE that are not user controls.
+%   v = config.internalValues() returns a struct. Every value here is a
+%   design decision of the team, kept in one place so that a later knob or
+%   model can replace it. User controls (defaults and ranges) are defined
+%   in MUE.m, not here.
+%
+%   Output:
+%     v   struct with the fields listed below (units in each comment)
+%
+%   See also config.componentSpread, mue.processFrame.
+
+% --- Size of the processor -------------------------------------------------
+v.numBands    = 3;      % bands; EXTENSION POINT F36: 4 or 5 bands
+v.numChannels = 2;      % stereo in, stereo out
+
+% --- Gain law (mue.computeGainDb, mue.makeLoopParams) ----------------------
+v.depthPct     = 100;   % percent; scales every band's gain change.
+                        % EXTENSION POINT F44: Depth knob, -200 to +200 %.
+v.useFeedback  = true;  % true: detector reads the gain element's output.
+                        % false: detector reads the band input (feedforward),
+                        % kept for tests and comparison plots.
+v.kneeWidthDb  = 6;     % dB; width over which each corner of the gain law is smoothed
+v.maxBoostDb   = 18;    % dB; largest upward gain the gain element can give
+v.maxCutDb     = 36;    % dB; largest downward gain reduction
+
+% --- Detector (mue.runGainLoop) --------------------------------------------
+v.compensateLoopTimes = true;  % true: Attack and Release knobs give the
+                               % closed-loop times. false: times shorten as
+                               % the ratio rises, as in analog feedback units.
+v.maxSmoothingCoeff   = 0.5;   % upper limit of the one-pole coefficient per
+                               % sample; keeps the feedback loop stable
+v.lufsOffsetDb        = -0.691; % dB; offset of the K-weighted level (ITU-R BS.1770)
+v.stereoLinkPct       = 100;   % percent; 100: both channels detect the same
+                               % (mean) power, so the stereo image stays in
+                               % place. EXTENSION POINT F24: Stereo link knob.
+
+% --- Floor (mue.computeFloor) ----------------------------------------------
+v.floorExpansionRatio = 2;   % :1 downward expansion below Floor
+v.floorKneeDb         = 6;   % dB; width of the transition around Floor
+v.maxFloorCutDb       = 40;  % dB; largest cut the floor can apply
+v.floorAttackMs       = 2;   % ms; how fast the floor detector follows a rising input
+v.floorReleaseMs      = 80;  % ms; how fast it follows a falling input
+v.slopeSmoothingMs    = 50;  % ms; smoothing of the level slope (dB per second)
+v.tailClassifierOn      = false;    % EXTENSION POINT F25: true once weights are trained
+v.tailClassifierWeights = [0 0 0];  % [bias, per dB below Floor, per dB/s of slope]
+
+% --- Saturation (mue.saturate) ---------------------------------------------
+v.saturationCeilingDb = 0;   % dBFS; level the saturation approaches
+
+% --- Crossover (mue.designCrossover) ---------------------------------------
+v.minXoverHz           = 10;    % Hz; lowest crossover frequency used by the DSP
+v.maxXoverFractionOfFs = 0.45;  % highest crossover frequency as a fraction of fs
+
+% --- Temperature drift (mue.stepDrift) -------------------------------------
+v.driftTimeConstantS  = 30;    % s; how slowly the temperature offset changes
+v.driftStdC           = 3;     % degC; standard deviation of the temperature offset
+v.nominalTempK        = 300;   % K; temperature at which all parts are nominal
+v.targetTempcoDbPerC  = 0.05;  % dB per degC; shift of Target with temperature
+end

@@ -1,0 +1,95 @@
+function [out, state] = processFrame(in, sidechainIn, state, controls, components)
+%PROCESSFRAME The whole MUE signal flow for one audio frame.
+%   [out, state] = mue.processFrame(in, sidechainIn, state, controls, components)
+%
+%     in -> crossover -> per band: floor, gain loop, saturation, mute, gain
+%        -> sum of bands -> output gain -> out
+%
+%   Inputs:
+%     in            audio frame, size [numSamples, numChannels]
+%     sidechainIn   external sidechain frame, same size as in (read only by
+%                   bands whose controls.sidechainOn is true)
+%     state         struct from mue.initState
+%     controls      struct of control values (see MUE.m, method getControls):
+%                     xoverType (1 or 2), xoverHz [numBands-1, 1],
+%                     xoverRes [numBands-1, 1], weighting (1 K, 2 flat),
+%                     upwardRatio, downwardRatio, attackMs, releaseMs, floorDb,
+%                     targetDb [numBands, 1], bandGainDb [numBands, 1],
+%                     mute [numBands, 1], sidechainOn [numBands, 1],
+%                     saturationOn, tempComp, outputGainDb
+%     components    struct from mue.selectComponentSet
+%
+%   Outputs:
+%     out     processed frame, same size as in
+%     state   memory for the next frame
+%
+%   This function contains no filter or detector math of its own; each
+%   stage is one function in +mue, so a stage can be tested and replaced
+%   alone. The output does not depend on how the audio is cut into frames,
+%   except for the temperature drift, which is updated once per frame.
+%
+%   EXTENSION POINT F23: auto gain (output loudness matched to input
+%   loudness) goes at "final stage" below; it needs the K-weighted mean
+%   square of `in` and of `out` and two more state values.
+%   EXTENSION POINT F41: return the per-band gainDb of mue.runGainLoop as a
+%   third output for a MATLAB-only meter figure.
+%
+%   See also MUE, mue.splitBands, mue.computeFloor, mue.runGainLoop.
+
+internal = coder.const(config.internalValues());
+[numSamples, numChannels] = size(in);
+numBands = internal.numBands;
+fs = state.fs;
+
+% --- temperature of the modeled circuit (one update per frame) -------------
+[state.driftC, state.seed] = mue.stepDrift(state.driftC, state.seed, ...
+    numSamples / fs, controls.tempComp);
+
+% --- crossover -----------------------------------------------------------------
+% Sorting makes the lower knob value the low crossover, whichever knob it is.
+freqHz = sort(controls.xoverHz) .* components.xoverFreqScale;
+resonance = controls.xoverRes .* components.xoverResScale;
+coeffs = mue.designCrossover(freqHz, resonance, fs, controls.xoverType);
+[bands, state.xover] = mue.splitBands(in, state.xover, coeffs);
+
+if any(controls.sidechainOn)
+    [sidechainBands, state.sidechainXover] = mue.splitBands( ...
+        sidechainIn, state.sidechainXover, coeffs);
+else
+    sidechainBands = bands;
+end
+
+% --- per band ---------------------------------------------------------------------
+floorParams = mue.makeFloorParams(controls, fs);
+ceilingLin = 10^(internal.saturationCeilingDb / 20);
+out = zeros(numSamples, numChannels);
+
+for b = 1:numBands
+    x = bands(:, :, b);
+
+    % Floor: measured on the band input, one channel at a time.
+    floorControl = zeros(numSamples, numChannels, 2);
+    for c = 1:numChannels
+        [floorControl(:, c, 1), floorControl(:, c, 2), state.floor(:, c, b)] = ...
+            mue.computeFloor(x(:, c), state.floor(:, c, b), floorParams);
+    end
+
+    % Detector, gain law and gain element.
+    loopParams = mue.makeLoopParams(controls, components, state, b);
+    [y, state.loop(:, :, b)] = mue.runGainLoop(x, sidechainBands(:, :, b), ...
+        floorControl, state.loop(:, :, b), loopParams);
+
+    % Saturation after the gain element (peak compression).
+    if controls.saturationOn
+        y = mue.saturate(y, ceilingLin);
+    end
+
+    % Mute and band gain, then add the band to the output.
+    if ~controls.mute(b)
+        out = out + y * 10^(controls.bandGainDb(b) / 20);
+    end
+end
+
+% --- final stage ---------------------------------------------------------------
+out = out * 10^(controls.outputGainDb / 20);
+end
