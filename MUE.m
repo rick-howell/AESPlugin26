@@ -31,6 +31,10 @@ classdef MUE < audioPlugin
 %   +config together, make that folder the current folder, then run
 %     validateAudioPlugin MUE
 %     generateAudioPlugin -au MUE        (or -vst3, or no flag for VST 2)
+%   With MATLAB R2026a and Xcode 27, generateAudioPlugin stops with a
+%   message about MACOSX_DEPLOYMENT_TARGET 10.15; scripts/buildPlugin.m
+%   makes the two settings that avoid it and then builds:
+%     addpath scripts; buildPlugin
 %   Tests: runtests("tests"). Measurement plots: scripts/.
 %
 %   The signal flow is in mue.processFrame; every stage is one function in

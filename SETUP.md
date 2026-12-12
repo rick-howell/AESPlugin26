@@ -19,12 +19,10 @@ On Windows, use the MathWorks installer from the license page and tick the same 
 
 ## 2. C++ compiler (only to build the plug-in file or run the full validation)
 
-- **Mac, full Xcode:** everything works: `validateAudioPlugin MUE` and `generateAudioPlugin` (Audio Unit, VST3, VST 2).
-- **Mac, only Apple's Command Line Tools:** measured on Sam's Mac (MATLAB R2026a, Command Line Tools 26.6): `validateAudioPlugin MUE` works, including C++ code generation and the compiled test, after this setting (it records the Xcode license as accepted; MathWorks does not officially support it):
-  ```bash
-  defaults write com.apple.dt.Xcode IDEXcodeVersionForAgreedToGMLicense 26.6
-  ```
-  `generateAudioPlugin` does not work there for any format, because it calls `xcodebuild`, which only full Xcode contains.
+Measured on Sam's Mac (MATLAB R2026a, Apple Silicon):
+
+- **Full Xcode (27.2 from the App Store):** everything works through `scripts/buildPlugin.m`: Audio Unit and VST3 build, and Apple's `auval` reports "AU VALIDATION SUCCEEDED". Xcode must be opened once to accept its license. Two things fail without `buildPlugin`: MATLAB does not find `xcodebuild` while `xcode-select -p` names the Command Line Tools (`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` changes that for the whole system), and Xcode 27 refuses the macOS deployment target 10.15 that MATLAB R2026a asks for. `buildPlugin` handles both for its own MATLAB session with the environment variables `DEVELOPER_DIR` and `XCODE_XCCONFIG_FILE`.
+- **Only Apple's Command Line Tools:** `validateAudioPlugin MUE` works, including C++ code generation and the compiled test, after `defaults write com.apple.dt.Xcode IDEXcodeVersionForAgreedToGMLicense 26.6` (the setting records the Xcode license as accepted; MathWorks does not officially support it). `generateAudioPlugin` does not work for any format.
 - **Windows:** Microsoft Visual Studio with the "Desktop development with C++" workload.
 - Check in MATLAB: `mex -setup C++`.
 - Without a compiler you can still run everything except the build: `validateAudioPlugin -nomex MUE`, and listen in MATLAB with `audioTestBench(MUE)`.
@@ -61,7 +59,7 @@ matlab -batch "addpath('scripts'); ok = checkAll(); exit(double(~ok))"
 ## 5. Hear the plug-in
 
 ```bash
-matlab -batch "addpath('scripts'); buildPlugin"
+matlab -batch "addpath('scripts'); buildPlugin([\"au\" \"vst3\"], true)"
 ```
 
-Copy `build/MUE.component` to `~/Library/Audio/Plug-Ins/Components/` or `build/MUE.vst3` to `~/Library/Audio/Plug-Ins/VST3/`, then rescan plug-ins in the DAW. To process a file without a DAW: `renderFile("song.wav")` in `scripts/`.
+This builds `build/MUE.component` and `build/MUE.vst3` and, because of `true`, copies them to `~/Library/Audio/Plug-Ins/Components/` and `~/Library/Audio/Plug-Ins/VST3/`. Then rescan plug-ins in the DAW (in Ableton Live: Settings, Plug-Ins, with Audio Units or VST3 switched on). To process a file without a DAW: `renderFile("song.wav")` in `scripts/`.

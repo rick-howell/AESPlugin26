@@ -1,8 +1,10 @@
-function buildPlugin(formats)
+function buildPlugin(formats, install)
 %BUILDPLUGIN Validates MUE and builds the plug-in files that a DAW loads.
 %   buildPlugin builds an Audio Unit and a VST 3 plug-in from MUE.m.
 %   buildPlugin(formats) builds the listed formats: "au" (Audio Unit, Mac
 %   only), "vst3" (VST 3) and "vst" (VST 2).
+%   buildPlugin(formats, true) also copies each built file into the user's
+%   plug-in folder on a Mac, replacing an older copy.
 %
 %   Steps:
 %     1. validateAudioPlugin MUE, the full form with generated C++ code.
@@ -10,20 +12,30 @@ function buildPlugin(formats)
 %     2. generateAudioPlugin, once per format, into the folder build/ of
 %        the project.
 %     3. For each built file, its path and the folder to copy it to are
-%        printed. buildPlugin copies nothing itself.
+%        printed. The file is copied there only when install is true.
 %   When generateAudioPlugin fails for a format, its error message is
 %   printed and the remaining formats are still tried.
 %
-%   Input:
+%   Inputs:
 %     formats   string array of formats to build, default ["au" "vst3"]
+%     install   true: copy each built file into ~/Library/Audio/Plug-Ins
+%               (default false)
 %
 %   Output:
 %     none
 %
-%   Requirements: MATLAB Coder and a C++ compiler (mex -setup C++). On a
-%   Mac, generateAudioPlugin also calls xcodebuild, which is part of the
-%   full Xcode application and not of Apple's Command Line Tools; without
-%   it no format can be built, and buildPlugin says so.
+%   Requirements: a C++ compiler (mex -setup C++). On a Mac,
+%   generateAudioPlugin also calls xcodebuild, which is part of the full
+%   Xcode application and not of Apple's Command Line Tools; without it no
+%   format can be built, and buildPlugin says so. Xcode's license must have
+%   been accepted once (open Xcode and agree).
+%
+%   Two settings are made for this MATLAB session only (see prepareXcode):
+%   the Xcode application is selected when the system setting names the
+%   Command Line Tools, and the macOS deployment target is raised to 12.0,
+%   because Xcode 27 refuses the 10.15 that MATLAB R2026a asks for.
+%   Run buildPlugin in a new MATLAB session (for example with matlab
+%   -batch), so that MATLAB looks for the compiler after these settings.
 %
 %   buildPlugin may be called from any current folder: it works in the
 %   project folder and restores the caller's current folder when it ends.
@@ -35,6 +47,7 @@ function buildPlugin(formats)
 
 arguments
     formats (1,:) string {mustBeMember(formats, ["au", "vst3", "vst"])} = ["au", "vst3"]
+    install (1,1) logical = false
 end
 
 pluginClass = 'MUE';        % class that is validated and built
@@ -44,6 +57,8 @@ buildFolder = 'build';      % folder for the built files, relative to the projec
 projectFolder = fileparts(fileparts(mfilename('fullpath')));
 callerFolder = cd(projectFolder);
 restoreFolder = onCleanup(@() cd(callerFolder));
+
+prepareXcode();
 
 if isempty(mex.getCompilerConfigurations('C++', 'Selected'))
     error('buildPlugin:noCompiler', ...
@@ -62,7 +77,7 @@ if ~isfolder(buildFolder)
 end
 isBuilt = false(size(formats));
 for formatIndex = 1:numel(formats)
-    isBuilt(formatIndex) = buildFormat(formats(formatIndex), pluginClass, buildFolder);
+    isBuilt(formatIndex) = buildFormat(formats(formatIndex), pluginClass, buildFolder, install);
 end
 
 %% Result
@@ -75,11 +90,12 @@ if ~all(isBuilt) && ismac && ~hasXcodebuild()
 end
 end
 
-function isBuilt = buildFormat(format, pluginClass, buildFolder)
+function isBuilt = buildFormat(format, pluginClass, buildFolder, install)
 %BUILDFORMAT Runs generateAudioPlugin for one format and prints where the file is.
 %   format        "au", "vst3" or "vst"
 %   pluginClass   name of the plug-in class (char)
 %   buildFolder   folder for the built file, relative to the current folder (char)
+%   install       true: copy the built file into the user's plug-in folder
 %   isBuilt       true when the built file exists afterward
 [flag, extension, installFolder] = describeFormat(format);
 builtPath = fullfile(pwd, buildFolder, [pluginClass, extension]);
@@ -96,7 +112,18 @@ end
 
 % On a Mac a plug-in is a bundle, which MATLAB sees as a folder.
 isBuilt = isfolder(builtPath) || isfile(builtPath);
-if isBuilt
+if isBuilt && install && ismac
+    targetFolder = strrep(installFolder, '~', getenv('HOME'));
+    targetPath = fullfile(targetFolder, [pluginClass, extension]);
+    if ~isfolder(targetFolder)
+        mkdir(targetFolder);
+    end
+    if isfolder(targetPath)
+        rmdir(targetPath, 's');     % replace the older copy of the bundle
+    end
+    copyfile(builtPath, targetPath);
+    fprintf('Built %s\n  and copied it to %s\n', builtPath, targetPath);
+elseif isBuilt
     fprintf('Built %s\n', builtPath);
     fprintf('  To use it in a DAW on a Mac, copy it to %s\n', installFolder);
 else
@@ -134,4 +161,37 @@ function isAvailable = hasXcodebuild()
 %   ends with an error status.
 [status, ~] = system('xcodebuild -version');
 isAvailable = (status == 0);
+end
+
+function prepareXcode()
+%PREPAREXCODE Makes the Xcode application usable for this MATLAB session.
+%   Measured with MATLAB R2026a and Xcode 27.2 on an Apple Silicon Mac:
+%   - When xcode-select names Apple's Command Line Tools,
+%     generateAudioPlugin cannot find xcodebuild. The environment variable
+%     DEVELOPER_DIR selects the Xcode application for this session without
+%     a change of the system setting.
+%   - MATLAB's plug-in project asks for macOS deployment target 10.15, and
+%     Xcode 27 accepts 12.0 and later. A settings file named by the
+%     environment variable XCODE_XCCONFIG_FILE overrides the target.
+%   Variables that are already set are left as they are.
+xcodeDeveloperFolder = '/Applications/Xcode.app/Contents/Developer';
+deploymentTarget = '12.0';      % lowest macOS version the built plug-in runs on
+if ~ismac
+    return
+end
+
+if isempty(getenv('DEVELOPER_DIR')) && isfolder(xcodeDeveloperFolder)
+    [~, selectedFolder] = system('xcode-select -p');
+    if ~contains(selectedFolder, 'Xcode')
+        setenv('DEVELOPER_DIR', xcodeDeveloperFolder);
+    end
+end
+
+if isempty(getenv('XCODE_XCCONFIG_FILE'))
+    settingsFile = fullfile(tempdir, 'mueDeploymentTarget.xcconfig');
+    fileId = fopen(settingsFile, 'w');
+    closeFile = onCleanup(@() fclose(fileId));
+    fprintf(fileId, 'MACOSX_DEPLOYMENT_TARGET = %s\n', deploymentTarget);
+    setenv('XCODE_XCCONFIG_FILE', settingsFile);
+end
 end

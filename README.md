@@ -38,6 +38,8 @@ generateAudioPlugin -au MUE      % or -vst3, or no flag for VST 2
 runtests("tests")
 ```
 
+With MATLAB R2026a and Xcode 27, `generateAudioPlugin` stops with a message about `MACOSX_DEPLOYMENT_TARGET` 10.15. `scripts/buildPlugin.m` makes the two settings that avoid it: `addpath scripts; buildPlugin`.
+
 ## Controls
 
 ![MUE control window](docs/ui.png)
