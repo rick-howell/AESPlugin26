@@ -6,6 +6,14 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 - **Who:** write your name here before you start, so two agents do not build the same feature.
 - **Reason:** the team's stated reason. Keep it in the team's own terms; the submission document quotes it.
 
+## State of the work (Sam's Mac, December 12, 5:45 PM EST)
+
+- Verified on MATLAB R2026a: `runtests("tests")` 50 of 50 pass; `validateAudioPlugin MUE` passes including C++ code generation and the compiled test bench.
+- Not yet verified: `generateAudioPlugin` (Audio Unit, VST3, VST 2). It fails on Sam's Mac because it calls `xcodebuild`, which only full Xcode contains. A Mac with full Xcode must build the Audio Unit once before the upload, because the judges build it themselves.
+- Listening without a built plug-in: `audioTestBench(MUE)` in MATLAB, or `scripts/renderFile.m`.
+- F22 (sidechain) waits for a Mac with full Xcode: a plug-in with a second input bus passes `validateAudioPlugin` but Audio Test Bench refuses it, and Audio Test Bench is the only way to listen on a Mac without Xcode.
+- Still to do in the repository: change the layout section of `.claude/skills/readable-audio-code/SKILL.md` from `+dsp` to `+mue`; unzip `.claude/skills/aes-matlab-compressor-hackathon.skill` into a skill folder; read the five papers in `Research Papers/` and check every paper citation in the code comments against them.
+
 ## Done
 
 | ID | Feature | Where | Who | Reason |
@@ -38,7 +46,7 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 |----|---------|---------------|-----|--------|
 | F14 | Step-response and static-curve plots in the README | `scripts/plotStepResponse.m`, `scripts/plotStaticCurve.m` | Sam | The kickoff video suggests 1 kHz blocks at several amplitudes to show attack and release. |
 | F21 | Plot of 100 drawn units in the README | `scripts/plotUnitSpread.m` | Sam | Shows the judges how large the part variation is. |
-| F22 | External sidechain input through the same crossover, one switch per band | `MUE.m` (mark F22), `mue.processFrame` (already reads `sidechainOn`) | | "Per-band sidechain is the keeper": a kick can duck only the low band. |
+| F22 | External sidechain input through the same crossover, one switch per band. The DSP path exists and is tested (`runGainLoopTest/sidechainSourceFollowsTheSidechainSignal`); the second input bus and the three switches are not in `MUE.m` yet | `MUE.m` (mark F22), `mue.processFrame` (already reads `sidechainOn`) | | "Per-band sidechain is the keeper": a kick can duck only the low band. Waits for a Mac with full Xcode (see the state above). |
 | F23 | Auto gain: output loudness matched to input loudness (K-weighted), with a switch | `mue.processFrame` (mark F23) | | So a user can judge the compression without a level change; can be turned off. |
 | F25 | Tail-or-note classifier (logistic regression on depth below Floor and level slope) | `mue.classifyTail` (mark F25), `scripts/trainTailClassifier.m` | | A plain Floor also cuts quiet new notes; the classifier lets the Floor act only on decaying tails. Starts off. |
 | F43 | README: team background, block diagram, measured plots, features not built | `README.md` | Sam | Every decision is to be justified in the submission. |
