@@ -48,6 +48,10 @@ v.tailClassifierWeights = [0 0 0];  % [bias, per dB below Floor, per dB/s of slo
 % --- Saturation (mue.saturate) ---------------------------------------------
 v.saturationCeilingDb = 0;   % dBFS; level the saturation approaches
 
+% --- Auto gain (mue.applyAutoGain) -----------------------------------------
+v.autoGainTimeS  = 1.0;   % s; averaging time of the two loudness measurements
+v.maxAutoGainDb  = 24;    % dB; largest loudness correction in either direction
+
 % --- Crossover (mue.designCrossover) ---------------------------------------
 v.minXoverHz           = 10;    % Hz; lowest crossover frequency used by the DSP
 v.maxXoverFractionOfFs = 0.45;  % highest crossover frequency as a fraction of fs

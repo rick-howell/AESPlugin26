@@ -3,7 +3,7 @@ function [out, state] = processFrame(in, sidechainIn, state, controls, component
 %   [out, state] = mue.processFrame(in, sidechainIn, state, controls, components)
 %
 %     in -> crossover -> per band: floor, gain loop, saturation, mute, gain
-%        -> sum of bands -> output gain -> out
+%        -> sum of bands -> auto gain (optional) -> output gain -> out
 %
 %   Inputs:
 %     in            audio frame, size [numSamples, numChannels]
@@ -16,7 +16,7 @@ function [out, state] = processFrame(in, sidechainIn, state, controls, component
 %                     upwardRatio, downwardRatio, attackMs, releaseMs, floorDb,
 %                     targetDb [numBands, 1], bandGainDb [numBands, 1],
 %                     mute [numBands, 1], sidechainOn [numBands, 1],
-%                     saturationOn, tempComp, outputGainDb
+%                     saturationOn, tempComp, autoGainOn, outputGainDb
 %     components    struct from mue.selectComponentSet
 %
 %   Outputs:
@@ -28,9 +28,6 @@ function [out, state] = processFrame(in, sidechainIn, state, controls, component
 %   alone. The output does not depend on how the audio is cut into frames,
 %   except for the temperature drift, which is updated once per frame.
 %
-%   EXTENSION POINT F23: auto gain (output loudness matched to input
-%   loudness) goes at "final stage" below; it needs the K-weighted mean
-%   square of `in` and of `out` and two more state values.
 %   EXTENSION POINT F41: return the per-band gainDb of mue.runGainLoop as a
 %   third output for a MATLAB-only meter figure.
 %
@@ -91,5 +88,12 @@ for b = 1:numBands
 end
 
 % --- final stage ---------------------------------------------------------------
+if controls.autoGainOn
+    autoParams.weightB = state.weightB;
+    autoParams.weightA = state.weightA;
+    autoParams.coeff = 1 - exp(-1 / (internal.autoGainTimeS * fs));
+    autoParams.maxGainDb = internal.maxAutoGainDb;
+    [out, state.autoGain] = mue.applyAutoGain(in, out, state.autoGain, autoParams);
+end
 out = out * 10^(controls.outputGainDb / 20);
 end

@@ -23,7 +23,16 @@ classdef processFrameTest < matlab.unittest.TestCase
             controls.sidechainOn = [false; false; false];
             controls.saturationOn = true;
             controls.tempComp = true;
+            controls.autoGainOn = false;
             controls.outputGainDb = 0;
+        end
+
+        function levelDb = loudnessDb(signal, fs)
+            % K-weighted mean-square level of the second half of a signal, in dB.
+            [b, a] = mue.designKWeighting(fs);
+            weighted = filter(b(2, :), a(2, :), filter(b(1, :), a(1, :), signal));
+            secondHalf = weighted(round(end/2):end, :);
+            levelDb = 10 * log10(mean(secondHalf(:).^2));
         end
 
         function components = nominalParts()
@@ -100,6 +109,23 @@ classdef processFrameTest < matlab.unittest.TestCase
             rmsDb = @(s) 10 * log10(mean(s(fs/2:end, 1).^2));
             testCase.verifyGreaterThan(rmsDb(quietOut), rmsDb(quiet) + 3);
             testCase.verifyLessThan(rmsDb(loudOut), rmsDb(loud) - 3);
+        end
+
+        function autoGainMatchesOutputLoudnessToInputLoudness(testCase)
+            % A loud noise is turned down by the compressor; with Auto Gain
+            % on, the K-weighted loudness of the output returns to the
+            % input's within 1 dB.
+            fs = processFrameTest.Fs;
+            x = 0.25 * randn(4 * fs, 2);
+            parts = processFrameTest.nominalParts();
+            controls = processFrameTest.defaultControls();
+            plain = mue.processFrame(x, x, mue.initState(3, 2, fs), controls, parts);
+            controls.autoGainOn = true;
+            matched = mue.processFrame(x, x, mue.initState(3, 2, fs), controls, parts);
+            testCase.verifyLessThan(processFrameTest.loudnessDb(plain, fs), ...
+                processFrameTest.loudnessDb(x, fs) - 3);
+            testCase.verifyEqual(processFrameTest.loudnessDb(matched, fs), ...
+                processFrameTest.loudnessDb(x, fs), 'AbsTol', 0.5);
         end
 
         function crossoverKnobsCanBeSwapped(testCase)

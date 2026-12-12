@@ -38,6 +38,7 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 | F19 | Temperature drift with Temp Comp switch (on = no drift) | `mue.stepDrift`, `mue.makeLoopParams` | Sam | Whiteboard: TEMP COMPENSATE box; some users would be annoyed by drifting values, so it is a switch. |
 | F20 | Saturation after each gain element as peak compression, with a switch | `mue.saturate` | Sam | Whiteboard: PEAK COMP -> VA SAT after the gain element. |
 | F45 | Grid layout of the controls: knobs, two dropdowns, switches (picture in `docs/ui.png`) | `MUE.m` | Sam | Usability in a mix; the judges said the look itself earns no points, so no custom graphics. |
+| F23 | Auto Gain switch: output loudness matched to input loudness (K-weighted, 1 s average) | `mue.applyAutoGain` | Sam | So a user can judge the compression without a level change; off by default and can be turned off. |
 | F24a | Stereo link as an internal value at 100 % | `stereoLinkPct`, `mue.runGainLoop` | Sam | Keeps the stereo image in place; a knob is F24. |
 
 ## Next
@@ -47,7 +48,6 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 | F14 | Step-response and static-curve plots in the README | `scripts/plotStepResponse.m`, `scripts/plotStaticCurve.m` | Sam | The kickoff video suggests 1 kHz blocks at several amplitudes to show attack and release. |
 | F21 | Plot of 100 drawn units in the README | `scripts/plotUnitSpread.m` | Sam | Shows the judges how large the part variation is. |
 | F22 | External sidechain input through the same crossover, one switch per band. The DSP path exists and is tested (`runGainLoopTest/sidechainSourceFollowsTheSidechainSignal`); the second input bus and the three switches are not in `MUE.m` yet | `MUE.m` (mark F22), `mue.processFrame` (already reads `sidechainOn`) | | "Per-band sidechain is the keeper": a kick can duck only the low band. Waits for a Mac with full Xcode (see the state above). |
-| F23 | Auto gain: output loudness matched to input loudness (K-weighted), with a switch | `mue.processFrame` (mark F23) | | So a user can judge the compression without a level change; can be turned off. |
 | F25 | Tail-or-note classifier (logistic regression on depth below Floor and level slope) | `mue.classifyTail` (mark F25), `scripts/trainTailClassifier.m` | | A plain Floor also cuts quiet new notes; the classifier lets the Floor act only on decaying tails. Starts off. |
 | F43 | README: team background, block diagram, measured plots, features not built | `README.md` | Sam | Every decision is to be justified in the submission. |
 

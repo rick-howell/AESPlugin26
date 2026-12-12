@@ -19,6 +19,7 @@ function state = initState(numBands, numChannels, fs)
 %     state.driftC           temperature offset in degC (see mue.stepDrift)
 %     state.seed             random generator state (see mue.randomNormal)
 %     state.weightB, state.weightA   K-weighting biquads for this sample rate
+%     state.autoGain         loudness measurement memory (see mue.applyAutoGain)
 %
 %   The sizes never change after creation, which code generation requires.
 %   Every value is prepared in a local variable first, because code
@@ -37,6 +38,11 @@ floorMemory(2, :, :) = -120;        % previous level starts at silence (dB)
 
 [weightB, weightA] = mue.designKWeighting(fs);
 
+autoGain.zIn = zeros(2, 2, numChannels);
+autoGain.zOut = zeros(2, 2, numChannels);
+autoGain.smoothIn = 0;
+autoGain.smoothOut = 0;
+
 state.fs = fs;
 state.xover = xover;
 state.sidechainXover = xover;
@@ -46,4 +52,5 @@ state.driftC = 0;
 state.seed = 1;
 state.weightB = weightB;
 state.weightA = weightA;
+state.autoGain = autoGain;
 end

@@ -47,7 +47,7 @@ runtests("tests")
 | Crossover | Xover Type; Low Xover, High Xover (20 Hz to 20 kHz each; the lower value acts as the low crossover); P1, P2 Resonance (state variable type) |
 | Loop | Weighting (K-weighted, flat RMS); Upward 1 to 10; Downward 1 to 20; Attack 0.1 to 200 ms; Release 0.1 to 2000 ms; Floor -90 to -20 dB |
 | Each band | Target -60 to 0 dB; Gain -24 to +12 dB; Mute |
-| Final stage | Saturation; Component Variation; L/R Mismatch; Temp Comp; Output -24 to +24 dB |
+| Final stage | Saturation; Part Variation; L/R Mismatch; Temp Comp; Auto Gain; Output -24 to +24 dB |
 
 ## Where things are
 

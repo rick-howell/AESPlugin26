@@ -16,7 +16,7 @@ in -> splitBands (crossover) -> per band:
         computeFloor (band INPUT level and slope -> boost scale, floor cut)
         runGainLoop  (detector on the gain element's OUTPUT -> computeGainDb -> gain element)
         saturate, mute, band gain
-   -> sum of bands -> output gain -> out
+   -> sum of bands -> applyAutoGain (optional) -> output gain -> out
 part deviations: drawComponentSet (once per instance) -> selectComponentSet (switches) -> makeLoopParams
 temperature: stepDrift (once per frame) -> makeLoopParams
 ```
@@ -35,6 +35,7 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 | `+mue/computeGainDb.m`, `makeGainLaw.m` | Static gain law with knee and limits; slopes from ratios. |
 | `+mue/makeLoopParams.m` | Knobs + part deviations + temperature -> loop coefficients. |
 | `+mue/saturate.m` | Soft saturation after the gain element. |
+| `+mue/applyAutoGain.m` | Loudness of the output matched to the input's (Auto Gain switch). |
 | `+mue/drawComponentSet.m`, `selectComponentSet.m`, `randomNormal.m`, `stepDrift.m` | Monte Carlo part model and temperature drift. |
 | `+mue/initState.m`, `resetState.m` | Memory between frames. |
 | `+config/internalValues.m` | Every fixed design value that is not a control. |
@@ -74,6 +75,7 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 | `ComponentVariation` | Part Variation | Off, On | On |
 | `LRMismatch` | L/R Mismatch | Off, On | On |
 | `TempComp` | Temp Comp | Off, On (On = no drift) | On |
+| `AutoGain` | Auto Gain | Off, On | Off |
 | `OutputGainDb` | Output | -24 to +24 dB | 0 |
 
 The controls sit on a 7-column grid defined at the end of `PluginInterface` in `MUE.m` (rows 2, 4, 6, 8 hold controls; rows 1, 3, 5, 7 hold their names). `parameterTuner(MUE)` shows the window without a DAW.

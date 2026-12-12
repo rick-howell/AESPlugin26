@@ -44,6 +44,7 @@ classdef MUETest < matlab.unittest.TestCase
             plugin.ComponentVariation = false;
             plugin.LRMismatch = false;
             plugin.TempComp = false;
+            plugin.AutoGain = true;
             plugin.LowMute = true;
             y = process(plugin, x);
             testCase.verifySize(y, size(x));
