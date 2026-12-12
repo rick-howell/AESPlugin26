@@ -13,7 +13,7 @@ function state = initState(numBands, numChannels, fs)
 %     state.xover            crossover filter memory (see mue.splitBands)
 %     state.sidechainXover   the same for the sidechain signal
 %     state.loop             detector and gain loop memory,
-%                            size [7, numChannels, numBands] (see mue.runGainLoop)
+%                            size [8, numChannels, numBands] (see mue.runGainLoop)
 %     state.floor            floor detector memory,
 %                            size [3, numChannels, numBands] (see mue.computeFloor)
 %     state.driftC           temperature offset in degC (see mue.stepDrift)
@@ -33,6 +33,9 @@ xover.lp = zeros(2, 2, numStages, numChannels);
 xover.hp = zeros(2, 2, numStages, numChannels);
 xover.ap = zeros(2, numStages, numStages, numChannels);
 
+loopMemory = zeros(8, numChannels, numBands);
+loopMemory(8, :, :) = -120;         % smoothed level starts at silence (dB)
+
 floorMemory = zeros(3, numChannels, numBands);
 floorMemory(2, :, :) = -120;        % previous level starts at silence (dB)
 
@@ -46,7 +49,7 @@ autoGain.smoothOut = 0;
 state.fs = fs;
 state.xover = xover;
 state.sidechainXover = xover;
-state.loop = zeros(7, numChannels, numBands);
+state.loop = loopMemory;
 state.floor = floorMemory;
 state.driftC = 0;
 state.seed = 1;

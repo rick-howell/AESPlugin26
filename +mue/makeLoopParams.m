@@ -17,6 +17,8 @@ function p = makeLoopParams(controls, components, state, band)
 %     - loop gain of each channel = nominal * part scale * temperature scale
 %       (a transistor's transconductance is proportional to 1/T in kelvin)
 %     - attack and release times = knob * part scale
+%     - the short mean-square average takes a quarter of the shorter of
+%       the two times, at most 5 ms (config.internalValues)
 %
 %   Every value is prepared in a local variable and the struct is filled at
 %   the end, because code generation does not allow a struct to gain fields
@@ -48,6 +50,7 @@ if detectorSource == 2
 end
 
 law = repmat(mue.makeGainLaw(0, 1, 1, isFeedback, 1), 1, numChannels);
+meanSquareCoeff = zeros(1, numChannels);
 attackCoeff = zeros(1, numChannels);
 releaseCoeff = zeros(1, numChannels);
 
@@ -63,6 +66,12 @@ for c = 1:numChannels
     releaseS = controls.releaseMs * 1e-3 * components.releaseScale(band, c);
     attackCoeff(c)  = min(1 - exp(-1 / (attackS  * fs)), internal.maxSmoothingCoeff);
     releaseCoeff(c) = min(1 - exp(-1 / (releaseS * fs)), internal.maxSmoothingCoeff);
+
+    % The short mean-square average must be faster than attack and release,
+    % or the two stages would make the feedback loop overshoot.
+    meanSquareS = min(internal.maxMeanSquareTimeMs * 1e-3, ...
+        internal.meanSquareTimeFraction * min(attackS, releaseS));
+    meanSquareCoeff(c) = min(1 - exp(-1 / (meanSquareS * fs)), internal.maxSmoothingCoeff);
 end
 
 useWeighting = (controls.weighting == 1);
@@ -73,6 +82,7 @@ else
 end
 
 p.law = law;
+p.meanSquareCoeff = meanSquareCoeff;
 p.attackCoeff = attackCoeff;
 p.releaseCoeff = releaseCoeff;
 p.detectorSource = detectorSource;

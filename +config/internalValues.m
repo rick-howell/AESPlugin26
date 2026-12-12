@@ -30,6 +30,12 @@ v.compensateLoopTimes = true;  % true: Attack and Release knobs give the
                                % the ratio rises, as in analog feedback units.
 v.maxSmoothingCoeff   = 0.5;   % upper limit of the one-pole coefficient per
                                % sample; keeps the feedback loop stable
+v.maxMeanSquareTimeMs    = 5;     % ms; longest time constant of the short
+                                  % mean-square average before the dB smoothing
+v.meanSquareTimeFraction = 0.25;  % the mean-square time constant is this
+                                  % fraction of the shorter of Attack and
+                                  % Release, so the level measurement is
+                                  % always faster than the loop it feeds
 v.lufsOffsetDb        = -0.691; % dB; offset of the K-weighted level (ITU-R BS.1770)
 v.stereoLinkPct       = 100;   % percent; 100: both channels detect the same
                                % (mean) power, so the stereo image stays in

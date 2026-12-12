@@ -30,6 +30,10 @@ numSamples = 32768;             % samples; length of the impulse and of its FFT
 xoverHz = [120; 2500];          % Hz; crossover frequencies (the MUE defaults)
 plotRangeHz = [20 20000];       % Hz; range of the plot and of the deviation
 plotRangeDb = [-60 20];         % dB; vertical range of the plot
+bandLineWidth = 1;              % points; line width of the band curves
+sumLineWidth = 2;               % points; line width of the sum curve
+figurePositionPx = [100 100 900 1000];   % pixels; left, bottom, width, height
+exportResolutionDpi = 150;      % dots per inch of the saved PNG
 
 % One entry per plotted setting. Type code of mue.designCrossover:
 % 1 = Linkwitz-Riley, 2 = state variable. The resonance (Q) of both
@@ -62,51 +66,60 @@ frequencyHz = (0:numBins - 1)' * fs / numSamples;
 isInRange = frequencyHz >= plotRangeHz(1) & frequencyHz <= plotRangeHz(2);
 frequencyInRangeHz = frequencyHz(isInRange);
 
-% magnitudeDb(:, 1:numBands, k) are the bands, (:, numBands + 1, k) their sum.
+% magnitudeDb(:, 1:numBands, setting) are the bands of one setting,
+% magnitudeDb(:, numBands + 1, setting) is their sum.
 magnitudeDb = zeros(numBins, numBands + 1, numSettings);
-for k = 1:numSettings
-    resonance = resonances(k) * ones(size(xoverHz));
-    coeffs = mue.designCrossover(xoverHz, resonance, fs, xoverTypes(k));
+for settingIndex = 1:numSettings
+    resonance = resonances(settingIndex) * ones(size(xoverHz));
+    coeffs = mue.designCrossover(xoverHz, resonance, fs, xoverTypes(settingIndex));
+
+    % Cleared filter memory, so that the output is the impulse response.
     state = mue.initState(numBands, numChannels, fs);
     bands = mue.splitBands(impulse, state.xover, coeffs);
 
     % The FFT of an impulse response is the frequency response.
     bandResponses = reshape(bands, numSamples, numBands);
     spectrum = fft([bandResponses, sum(bandResponses, 2)]);
-    magnitudeDb(:, :, k) = 20 * log10(abs(spectrum(1:numBins, :)));
+    magnitudeDb(:, :, settingIndex) = 20 * log10(abs(spectrum(1:numBins, :)));
 end
 
 %% Largest deviation of each sum from 0 dB
 fprintf('Largest deviation of the sum of the bands from 0 dB, %g Hz to %g Hz:\n', ...
     plotRangeHz(1), plotRangeHz(2));
-for k = 1:numSettings
-    sumInRangeDb = magnitudeDb(isInRange, numBands + 1, k);
+for settingIndex = 1:numSettings
+    sumInRangeDb = magnitudeDb(isInRange, numBands + 1, settingIndex);
     [~, worstBin] = max(abs(sumInRangeDb));
-    fprintf('  %-45s %+8.3f dB at %.0f Hz\n', settingNames(k) + ":", ...
+    fprintf('  %-45s %+.3g dB at %.0f Hz\n', settingNames(settingIndex) + ":", ...
         sumInRangeDb(worstBin), frequencyInRangeHz(worstBin));
 end
 
 %% Figure
-figureHandle = figure('Name', 'MUE crossover: bands and their sum', 'Color', 'w', ...
-    'Position', [100 100 900 1000]);
+% A fixed light theme gives the same PNG on every computer; the default
+% theme follows the light or dark mode of the operating system.
+figureHandle = figure('Name', 'MUE crossover: bands and their sum', 'Theme', 'light', ...
+    'Position', figurePositionPx);
 layout = tiledlayout(figureHandle, numSettings, 1, 'TileSpacing', 'compact');
-title(layout, sprintf('MUE crossover alone, %g Hz and %g Hz, fs = %g Hz', ...
+title(layout, sprintf('MUE crossover alone, crossovers at %g Hz and %g Hz, fs = %g Hz', ...
     xoverHz(1), xoverHz(2), fs));
 
-for k = 1:numSettings
+for settingIndex = 1:numSettings
     axesHandle = nexttile(layout);
-    lineHandles = semilogx(axesHandle, frequencyHz, magnitudeDb(:, :, k), 'LineWidth', 1);
+    lineHandles = semilogx(axesHandle, frequencyHz, magnitudeDb(:, :, settingIndex), ...
+        'LineWidth', bandLineWidth);
     lineHandles(end).Color = 'k';
-    lineHandles(end).LineWidth = 2;
+    lineHandles(end).LineWidth = sumLineWidth;
     grid(axesHandle, 'on');
     xlim(axesHandle, plotRangeHz);
     ylim(axesHandle, plotRangeDb);
     xlabel(axesHandle, 'Frequency (Hz)');
     ylabel(axesHandle, 'Magnitude (dB)');
-    title(axesHandle, settingNames(k));
-    legend(axesHandle, lineNames, 'Location', 'south', 'Orientation', 'horizontal');
+    title(axesHandle, settingNames(settingIndex));
 end
 
+% The three plots use the same four curves, so one legend serves all.
+legendHandle = legend(axesHandle, lineNames, 'Orientation', 'horizontal');
+legendHandle.Layout.Tile = 'south';
+
 figurePath = fullfile(outputFolder, 'bandSum.png');
-exportgraphics(figureHandle, figurePath, 'Resolution', 150);
+exportgraphics(figureHandle, figurePath, 'Resolution', exportResolutionDpi);
 fprintf('Saved %s\n', figurePath);

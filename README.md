@@ -63,7 +63,7 @@ To be filled in from `scripts/plotStepResponse.m`, `scripts/plotStaticCurve.m`, 
 
 ## Known limits
 
-- With Attack shorter than Release the detector reads above the RMS level, toward the peak level.
+- The detector's mean-square average is at most 5 ms long, so for tones below about 100 Hz the measured level ripples within each period.
 - The saturation has no anti-aliasing yet (F35).
 - Crossover coefficients, band gains and the output gain change once per audio frame, so fast knob movements can click.
 - The part tolerances are common tolerance classes, not yet values from specific datasheets (F27).

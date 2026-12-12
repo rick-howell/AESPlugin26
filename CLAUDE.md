@@ -41,7 +41,7 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 | `+config/internalValues.m` | Every fixed design value that is not a control. |
 | `+config/componentSpread.m` | Part tolerances. |
 | `tests/` | One `matlab.unittest` class per function group. |
-| `scripts/` | `checkAll.m`, measurement plots, offline render, build. Not needed by the plug-in. |
+| `scripts/` | `checkAll.m` (full check), `plotStepResponse.m`, `plotStaticCurve.m`, `plotBandSum.m`, `plotUnitSpread.m`, `renderFile.m` (process an audio file), `buildPlugin.m`. Not needed by the plug-in. |
 
 ## Rules
 
@@ -82,11 +82,13 @@ The controls sit on a 7-column grid defined at the end of `PluginInterface` in `
 
 Stereo in, stereo out, no added latency. Sample rates: every rate `validateAudioPlugin` tests (8 kHz to 192 kHz). Defaults are temporary until the listening tests.
 
-## Facts about the detector that surprise people
+## Facts about the detector
 
-- The detector averages power with separate rise and fall times. With Attack equal to Release it reads the mean-square (RMS) level; with a shorter Attack it reads higher, toward the peak level (about 2 to 3 dB higher on a sine).
-- Because it averages power and not dB, a large upward level step settles faster than the Attack value; a small step settles in about the Attack value (`config.internalValues().compensateLoopTimes`).
-- K-weighting with Attack and Release as averaging times is "LUFS-style". It is not a LUFS meter, which averages over a fixed 400 ms window.
+- Two stages (`+mue/runGainLoop.m`): a short mean-square average (a quarter of the shorter of Attack and Release, at most 5 ms), then attack and release smoothing of the level in dB.
+- It reads the mean-square level (RMS, or K-weighted), not the peak level, also when Attack is shorter than Release.
+- A level change takes about the Attack or Release value whatever its size, because the smoothing acts on dB and the loop divides its coefficients by 1 + loop gain (`compensateLoopTimes`). `tests/runGainLoopTest.m` checks this for 2 dB and 20 dB steps.
+- Tones below about 100 Hz are averaged over less than one period, so the measured level ripples there (`maxMeanSquareTimeMs`).
+- K-weighting with Attack and Release as smoothing times is "LUFS-style". It is not a LUFS meter, which averages over a fixed 400 ms window.
 
 ## Where to look when something sounds wrong
 

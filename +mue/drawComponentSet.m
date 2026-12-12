@@ -51,6 +51,13 @@ loopGainStd = sqrt(2) * resistorStd;
 timeStd = sqrt(resistorStd^2 + capacitorStd^2);
 freqStd = sqrt((resistorStd^2 + capacitorStd^2) / 2);
 
+% A small seed would make the first drawn number extreme (its first uniform
+% number is close to 0), so the generator is advanced a few steps first.
+warmUpSteps = 10;
+for k = 1:warmUpSteps
+    seed = mod(16807 * seed, 2147483647);
+end
+
 [draws, seed] = mue.randomNormal(seed, 4 * numBands * numChannels, clip);
 bandDraws = reshape(draws, numBands, numChannels, 4);
 components.targetOffsetDb = targetStdDb * bandDraws(:, :, 1);
