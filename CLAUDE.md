@@ -16,7 +16,7 @@ in -> splitBands (crossover) -> per band:
         computeFloor (band INPUT level and slope -> boost scale, floor cut)
         runGainLoop  (detector on the gain element's OUTPUT -> computeGainDb -> gain element)
         saturate, mute, band gain
-   -> sum of bands -> applyAutoGain (optional) -> output gain -> out
+   -> sum of bands -> saturate (the sum) -> applyAutoGain (optional) -> output gain -> out
 part deviations: drawComponentSet (once per instance) -> selectComponentSet (switches) -> makeLoopParams
 temperature: stepDrift (once per frame) -> makeLoopParams
 ```

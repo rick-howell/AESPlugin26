@@ -65,7 +65,7 @@ To be filled in from `scripts/plotStepResponse.m`, `scripts/plotStaticCurve.m`, 
 
 - With Attack shorter than Release the detector reads above the RMS level, toward the peak level.
 - The saturation has no anti-aliasing yet (F35).
-- Crossover coefficients change once per audio frame, so fast knob movements can click.
+- Crossover coefficients, band gains and the output gain change once per audio frame, so fast knob movements can click.
 - The part tolerances are common tolerance classes, not yet values from specific datasheets (F27).
 
 ## Use of AI

@@ -3,7 +3,8 @@ function [out, state] = processFrame(in, sidechainIn, state, controls, component
 %   [out, state] = mue.processFrame(in, sidechainIn, state, controls, components)
 %
 %     in -> crossover -> per band: floor, gain loop, saturation, mute, gain
-%        -> sum of bands -> auto gain (optional) -> output gain -> out
+%        -> sum of bands -> saturation of the sum -> auto gain (optional)
+%        -> output gain -> out
 %
 %   Inputs:
 %     in            audio frame, size [numSamples, numChannels]
@@ -88,6 +89,14 @@ for b = 1:numBands
 end
 
 % --- final stage ---------------------------------------------------------------
+% The bands were limited one by one, but their sum can still exceed the
+% ceiling, so the sum goes through the same soft saturation.
+if controls.saturationOn
+    out = mue.saturate(out, ceilingLin);
+end
+
+% Auto gain comes after the saturation, so that it matches the loudness of
+% what the listener hears to the loudness of the input.
 if controls.autoGainOn
     autoParams.weightB = state.weightB;
     autoParams.weightA = state.weightA;

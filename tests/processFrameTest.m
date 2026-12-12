@@ -128,6 +128,19 @@ classdef processFrameTest < matlab.unittest.TestCase
                 processFrameTest.loudnessDb(x, fs), 'AbsTol', 0.5);
         end
 
+        function outputStaysBelowFullScaleWithSaturationOn(testCase)
+            % A full-scale square wave with every band raised by 12 dB:
+            % with Saturation on and Output at 0 dB the output must stay
+            % below full scale.
+            fs = processFrameTest.Fs;
+            t = (0:fs-1)' / fs;
+            x = sign(sin(2*pi*100*t)) * [1 1];
+            controls = processFrameTest.defaultControls();
+            controls.bandGainDb = [12; 12; 12];
+            y = mue.processFrame(x, x, mue.initState(3, 2, fs), controls, processFrameTest.nominalParts());
+            testCase.verifyLessThan(max(abs(y(:))), 1);
+        end
+
         function crossoverKnobsCanBeSwapped(testCase)
             % The lower knob value always acts as the low crossover.
             controls = processFrameTest.defaultControls();
