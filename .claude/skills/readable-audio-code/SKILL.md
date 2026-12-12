@@ -21,21 +21,22 @@ Also read the project's `CLAUDE.md` before writing code. It defines the plug-in 
 
 ## 1. Project layout
 
-Use this layout unless the repository already has a different one:
+Use this layout (the DSP package is named `+mue`, not `+dsp`, because DSP System Toolbox already has a package named `dsp` and MATLAB would merge the two):
 
 ```
 AESPlugin26/
   CLAUDE.md            % team contract: class name, parameters, validation
   <PluginName>.m       % the audioPlugin class: thin, it only wires parts together
-  +dsp/                % pure DSP functions (gain computer, detector, smoothing...)
-  +config/             % default values and parameter ranges in one place
-  tests/               % matlab.unittest tests that mirror +dsp/
+  FEATURES.md          % feature checklist: status, files, reason for each decision
+  +mue/                % pure DSP functions (gain law, detector loop, crossover...)
+  +config/             % fixed design values that are not controls
+  tests/               % matlab.unittest tests that mirror +mue/
   scripts/             % demos, plots, listening tests (never needed by the plug-in)
   Research Papers/     % reference papers cited in comments
 ```
 
-- Keep the plug-in class short. Its `process` method should mostly call functions in `+dsp/`. That keeps merge conflicts small when three people work at once.
-- Put each DSP stage in its own file (for example `+dsp/computeGainDb.m`, `+dsp/smoothGain.m`, `+dsp/detectLevel.m`) so it can be tested and swapped on its own.
+- Keep the plug-in class short. Its `process` method should mostly call functions in `+mue/`. That keeps merge conflicts small when three people work at once.
+- Put each DSP stage in its own file (for example `+mue/computeGainDb.m`, `+mue/runGainLoop.m`, `+mue/splitBands.m`) so it can be tested and swapped on its own.
 
 ## 2. File headers
 
@@ -60,7 +61,7 @@ function gainDb = computeGainDb(levelDb, thresholdDb, ratio, kneeDb)
 %     Giannoulis, Massberg & Reiss, "Digital Dynamic Range Compressor
 %     Design - A Tutorial and Analysis", JAES 2012 (see Research Papers/).
 %
-%   See also dsp.smoothGain, dsp.detectLevel.
+%   See also mue.runGainLoop, mue.makeGainLaw.
 ```
 
 - The first line (the H1 line) is the name in capitals plus a one-line summary, because `lookfor` searches it.
@@ -82,7 +83,7 @@ Comments explain *why* and *what the math means*. They don't repeat the code.
 - **Mark the state.** Say which variables carry state from one buffer to the next and why.
 - **Flag the trade-offs** ("cheaper than true RMS, but less accurate on transients").
 - Split long scripts into `%%` sections with a title each, so they read like chapters and run cell by cell.
-- No noise comments (`i = i + 1; % increment i`), no commented-out code, and no leftover debug `disp` or `plot` calls in `+dsp/` or the plug-in class.
+- No noise comments (`i = i + 1; % increment i`), no commented-out code, and no leftover debug `disp` or `plot` calls in `+mue/` or the plug-in class.
 
 ## 4. Naming
 
@@ -101,12 +102,12 @@ These keep the code valid for `validateAudioPlugin` and `generateAudioPlugin`:
 - **Sample-rate aware:** read `getSampleRate(plugin)` in `reset` and recompute every coefficient that depends on `fs` there. Never assume 44.1 or 48 kHz.
 - **Buffer-size independent:** the output must be the same whatever buffer size the DAW uses. Keep state in properties between calls.
 - **Code-generation compatible:** use only functions and syntax that support C/C++ code generation. Keep types and sizes fixed, and don't use cell arrays of mixed types or unsupported toolbox calls. If you're unsure, check the function's "Extended Capabilities" section in the documentation.
-- **Clear parameter interface:** every `audioPluginParameter` gets a readable `DisplayName`, a `Label` with the unit (`'dB'`, `'ms'`, `':1'`), sensible ranges and a `Mapping` (for example `'log'` for times and frequencies). Take the defaults and ranges from `+config/` and `CLAUDE.md` rather than typing numbers inline.
-- Validate inputs with `arguments` blocks in `+dsp/` functions, which also documents them. Don't put `arguments` blocks inside the hot path of `process` if they would slow it down or break code generation.
+- **Clear parameter interface:** every `audioPluginParameter` gets a readable `DisplayName`, a `Label` with the unit (`'dB'`, `'ms'`, `':1'`), sensible ranges and a `Mapping` (for example `'log'` for times and frequencies). Control defaults and ranges are typed once, in the plug-in class and in the table in `CLAUDE.md`; every other design value comes from `+config/` rather than being typed inline.
+- Validate inputs with `arguments` blocks in offline code (scripts and tools). Functions that `process` calls for every frame do not use them, because they slow the loop and can break code generation; their help block states the valid ranges instead.
 
 ## 6. Tests
 
-- Every function in `+dsp/` gets a `matlab.unittest` test in `tests/` that checks known values (for example, below the threshold the gain is 0 dB, and above it the slope matches the ratio).
+- Every function in `+mue/` gets a `matlab.unittest` test in `tests/` that checks known values (for example, below the threshold the gain is 0 dB, and above it the slope matches the ratio).
 - Keep at least one test that runs `validateAudioPlugin` on the plug-in class.
 - Tests are documentation too: give each test method a descriptive name and a one-line comment saying what behaviour it pins down.
 

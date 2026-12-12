@@ -12,7 +12,7 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 - Not yet verified: `generateAudioPlugin` (Audio Unit, VST3, VST 2). It fails on Sam's Mac because it calls `xcodebuild`, which only full Xcode contains. A Mac with full Xcode must build the Audio Unit once before the upload, because the judges build it themselves.
 - Listening without a built plug-in: `audioTestBench(MUE)` in MATLAB, or `scripts/renderFile.m`.
 - F22 (sidechain) waits for a Mac with full Xcode: a plug-in with a second input bus passes `validateAudioPlugin` but Audio Test Bench refuses it, and Audio Test Bench is the only way to listen on a Mac without Xcode.
-- Still to do in the repository: change the layout section of `.claude/skills/readable-audio-code/SKILL.md` from `+dsp` to `+mue`; unzip `.claude/skills/aes-matlab-compressor-hackathon.skill` into a skill folder; read the five papers in `Research Papers/` and check every paper citation in the code comments against them.
+- Paper citations in the code comments (knee form in Giannoulis, Massberg and Reiss; feedback gain computer and time-constant scaling in Abel and Berners) were checked against the text of the PDFs in `Research Papers/` on December 12.
 
 ## Done
 

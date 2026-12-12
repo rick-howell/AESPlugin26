@@ -40,12 +40,14 @@ function [y, state, gainDb] = runGainLoop(x, sidechain, floorControl, state, p)
 %     state    memory for the next frame
 %     gainDb   applied gain in dB per sample, same size as x
 %
-%   Loop stability and times: inside a feedback loop the level detector
-%   reacts (1 + loop gain) times faster than its own time constant (Abel
-%   and Berners, AES Convention Paper 5914, 2003; see Research Papers/).
-%   Dividing the coefficient by (1 + loop gain) makes the closed loop react
-%   with the time set by the Attack and Release knobs and keeps the loop
-%   stable at every ratio.
+%   Loop stability and times: in a feedback compressor the time constant
+%   is scaled by the instantaneous compression ratio, compared with a
+%   feedforward compressor that has the same detector (Abel and Berners,
+%   "On Peak-Detecting and RMS Feedback and Feedforward Compressors", AES
+%   Convention Paper 5914, 2003, in Research Papers/). Here 1 + loop gain
+%   is that ratio. Dividing the coefficient by (1 + loop gain) therefore
+%   makes the closed loop react with the time set by the Attack and Release
+%   knobs for small level changes, and keeps the loop stable at every ratio.
 %
 %   EXTENSION POINT F26: transistor gain-cell law. Replace the line marked
 %   "gain element" below; available there: x(n,c), totalGainDb, p. Extend

@@ -21,10 +21,10 @@ function law = makeGainLaw(targetDb, upwardRatio, downwardRatio, isFeedback, loo
 %   dB of input. A feedback detector sees the output, so the gain must
 %   change (R - 1) dB per dB of detected level. A feedforward detector sees
 %   the input, so the gain must change (1 - 1/R) dB per dB of detected
-%   level. This is the relation between feedback and feedforward
-%   compressors analysed in Abel and Berners, "On Peak-Detecting and RMS
-%   Feedback and Feedforward Compressors", AES Convention Paper 5914, 2003
-%   (see Research Papers/).
+%   level. Abel and Berners, "On Peak-Detecting and RMS Feedback and
+%   Feedforward Compressors", AES Convention Paper 5914, 2003 (section 2.1,
+%   "Gain Computer"; in Research Papers/) derive the feedback gain computer
+%   for a given static curve in the same way.
 %
 %   See also mue.computeGainDb, config.internalValues.
 
