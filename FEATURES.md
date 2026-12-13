@@ -67,6 +67,7 @@ Not built; recorded so that the team can decide.
 |----|---------|---------------|-----|--------|
 | F22 | External sidechain input through the same crossover, one switch per band. The DSP path exists and is tested (`runGainLoopTest/sidechainSourceFollowsTheSidechainSignal`); the second input bus and the three switches are not in `MUE.m` yet | `MUE.m` (mark F22), `mue.processFrame` (already reads `sidechainOn`) | | "Per-band sidechain is the keeper": a kick can duck only the low band. Not in `MUE.m` because Audio Test Bench refuses a plug-in with a second input bus. |
 | F43 | README: team background, block diagram, measured plots, features not built | `README.md` | Sam | Every decision is to be justified in the submission. |
+| F48 | Listening-test script for Rick, Sahan and Sam: many known damage cases, each a certain kind of audio at certain settings (for example pumping, raised hiss and reverb tails, cut note starts, clicks from knob moves, harshness from the saturation), rendered through MUE so that all three listen to the same files and note what they hear | `scripts/` (new script; `renderFile.m` already renders one file with given settings), results in `VALIDATION.md` | | Sam, December 13: "known damage cases in audio ... a certain type of audio at a certain setting", as many as possible, run through different parameters with different audio. To be done toward the end, not now; Sam asked to be reminded. |
 
 ## Marked in the code, not scheduled
 
