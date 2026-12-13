@@ -32,7 +32,8 @@ MUE is a three-band compressor. Each band is one feedback gain-control loop that
 - Attack and Release are continuous values in ms. Release goes down to 0.1 ms.
 - Knee: the corner at Threshold covers 6 dB of input level at every ratio. A feedback detector reads the output, and near Threshold one dB of output stands for R dB of input, so each side of the corner is made narrower by its own ratio in the detected level. A first version had the 6 dB in output level; at Downward 20 it then reached 60 dB of input, and the loop acted like about 12:1 (the output rose 1.03 dB while a 1 kHz tone rose from -12 to 0 dBFS). Now it rises 0.60 dB, which is 20:1. The corners at the limits of the gain element (12 dB boost, 36 dB cut) are 6 dB wide. No knee knob, as in OTT.
 - Depth is fixed at 100 % inside the code. The team considered a Depth knob because OTT has one, and left it out so that it does not distract from the main controls.
-- Open: comparison with OTT on the same material, and listening on synth buses and full mixes. Inside MATLAB the plug-in did not play without gaps on a Windows laptop, so the listening for this part was short and on a drum bus only. Not listened to: Attack or Release below 1 ms on bass, K-weighted against flat RMS.
+- Compared with OTT on drums, bass and a synth line (built VST3 in a DAW): MUE performs very similarly, as a multiband compander that shapes the frequency content; the expansion Floor is an improvement over OTT, and with the 12 dB largest boost the note starts no longer pop. A 15 dB boost for more "oomph" was measured and not taken: its note-start jump (13.1 dB) is close to that of 18 dB (13.7 dB).
+- Open: full mixes. Not listened to: Attack or Release below 1 ms on bass, K-weighted against flat RMS.
 
 ## Part C: Floor, classifier, levels and output (owner: Sam)
 
@@ -56,7 +57,7 @@ MUE is a three-band compressor. Each band is one feedback gain-control loop that
 
 ## Limits
 
-- The default ratios and the largest boost were chosen by listening on a drum bus only; the other defaults are not yet tuned by listening.
+- The default ratios and the largest boost were chosen by listening on drums, bass and a synth line, against OTT; the other defaults are not yet tuned by listening.
 - The classifier's accuracy is for synthesized clips, not for recordings. A quiet note that is held steady below Floor is treated like hiss 0.1 to 0.2 s after its start.
 - Tones below about 100 Hz are averaged over less than one period, so the measured level ripples there.
 - The saturation is a plain tanh curve without oversampling, so it can alias when driven hard.
