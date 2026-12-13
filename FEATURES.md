@@ -6,8 +6,9 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 - **Who:** write your name here before you start, so two agents do not build the same feature.
 - **Reason:** the team's stated reason. Keep it in the team's own terms; the submission document quotes it.
 
-## State of the work (Sam's Mac, December 12, 7:10 PM EST)
+## State of the work (Sam's Mac, December 12, 7:45 PM EST)
 
+- Tonight: each team member checks one third of the 26 controls (`VALIDATION.md`) and edits one part of the write-up for the judges (`WRITEUP.md`). The interface is reworked on December 13, after the checks.
 - Verified on MATLAB R2026a: `scripts/checkAll.m` passes (Code Analyzer clean, all unit tests pass, `validateAudioPlugin MUE` passes with C++ code generation and the compiled test bench).
 - Built with Xcode 27.2 through `scripts/buildPlugin.m`: Audio Unit and VST3. Apple's `auval -v aufx MUE1 UMMu` reports "AU VALIDATION SUCCEEDED". Both files are installed in Sam's plug-in folders.
 - Not done yet: listening tests in a DAW and tuning of the default values; the measured plots in the README are from the scripts, not from listening.
@@ -38,6 +39,8 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 | F18 | L/R Mismatch switch | `mue.selectComponentSet` | Sam | Two channels of real hardware are two sets of parts; the team wants a switch to turn it off. |
 | F19 | Temperature drift with Temp Comp switch (on = no drift) | `mue.stepDrift`, `mue.makeLoopParams` | Sam | Whiteboard: TEMP COMPENSATE box; some users would be annoyed by drifting values, so it is a switch. |
 | F20 | Saturation after each gain element as peak compression, with a switch | `mue.saturate` | Sam | Whiteboard: PEAK COMP -> VA SAT after the gain element. |
+| F14 | Step-response and static-curve plots in the README | `scripts/plotStepResponse.m`, `scripts/plotStaticCurve.m` | Sam | The kickoff video suggests 1 kHz blocks at several amplitudes to show attack and release. |
+| F21 | Plot of 100 drawn units in the README | `scripts/plotUnitSpread.m` | Sam | Shows the judges how large the part variation is. |
 | F45 | Grid layout of the controls: knobs, two dropdowns, switches (picture in `docs/ui.png`) | `MUE.m` | Sam | Usability in a mix; the judges said the look itself earns no points, so no custom graphics. |
 | F23 | Auto Gain switch: output loudness matched to input loudness (K-weighted, 1 s average) | `mue.applyAutoGain` | Sam | So a user can judge the compression without a level change; off by default and can be turned off. |
 | F24a | Stereo link as an internal value at 100 % | `stereoLinkPct`, `mue.runGainLoop` | Sam | Keeps the stereo image in place; a knob is F24. |
@@ -47,9 +50,7 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 
 | ID | Feature | Where it goes | Who | Reason |
 |----|---------|---------------|-----|--------|
-| F14 | Step-response and static-curve plots in the README | `scripts/plotStepResponse.m`, `scripts/plotStaticCurve.m` | Sam | The kickoff video suggests 1 kHz blocks at several amplitudes to show attack and release. |
-| F21 | Plot of 100 drawn units in the README | `scripts/plotUnitSpread.m` | Sam | Shows the judges how large the part variation is. |
-| F22 | External sidechain input through the same crossover, one switch per band. The DSP path exists and is tested (`runGainLoopTest/sidechainSourceFollowsTheSidechainSignal`); the second input bus and the three switches are not in `MUE.m` yet | `MUE.m` (mark F22), `mue.processFrame` (already reads `sidechainOn`) | | "Per-band sidechain is the keeper": a kick can duck only the low band. Waits for a Mac with full Xcode (see the state above). |
+| F22 | External sidechain input through the same crossover, one switch per band. The DSP path exists and is tested (`runGainLoopTest/sidechainSourceFollowsTheSidechainSignal`); the second input bus and the three switches are not in `MUE.m` yet | `MUE.m` (mark F22), `mue.processFrame` (already reads `sidechainOn`) | | "Per-band sidechain is the keeper": a kick can duck only the low band. Not in `MUE.m` because Audio Test Bench refuses a plug-in with a second input bus. |
 | F43 | README: team background, block diagram, measured plots, features not built | `README.md` | Sam | Every decision is to be justified in the submission. |
 
 ## Marked in the code, not scheduled
