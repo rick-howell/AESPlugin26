@@ -41,11 +41,11 @@ Found by the measurements and changed on December 12:
 
 | Control | Default | Measured | Heard | Proposed change |
 |---|---|---|---|---|
-| Xover Type | LinkwitzRiley24 | sum of the bands within 0.000 dB of the input for both types; band slope 24.1 and 11.7 dB per octave | | |
+| Xover Type | StateVariable12 (was LinkwitzRiley24) | sum of the bands within 0.000 dB of the input for both types; band slope 24.1 and 11.7 dB per octave | The state variable type with its resonances sounds great. | Default changed to StateVariable12 (December 13). |
 | Low Xover | 120 Hz | low band is 6.02 dB down at the knob frequency (120, 500 Hz); exchanged knob values give the same output | | |
 | High Xover | 2500 Hz | high band is 6.02 dB down at the knob frequency (2500, 6000 Hz) | | |
-| P1 Resonance | 0.5 | resonance 0.5 to 2: +12.04 dB at its own crossover, +0.04 dB at the other | | |
-| P2 Resonance | 0.5 | resonance 0.5 to 2: +12.03 dB at its own crossover, +0.01 dB at the other | | |
+| P1 Res (SVF) | 0.5 | resonance 0.5 to 2: +12.04 dB at its own crossover, +0.04 dB at the other | Sounds great; the full range 0.5 to 4 is usable. No effect with LinkwitzRiley24, which keeps a fixed Q for its flat sum. | Range kept. Renamed from P1 Resonance, because the generated window cannot grey out a knob that does nothing in Linkwitz-Riley mode. |
+| P2 Res (SVF) | 0.5 | resonance 0.5 to 2: +12.03 dB at its own crossover, +0.01 dB at the other | Same as P1. | Range kept. Renamed from P2 Resonance, for the same reason. |
 | Saturation | On | tone with a +6 dBFS peak: peak -2.33 dBFS out (off: +5.99); tone with a -36 dBFS peak: -0.001 dB | | |
 | Part Variation | On | off: two objects give the same output; on: a tone's level differs by 0.31 dB between two objects (new value on every run) | | |
 | L/R Mismatch | On | off: left and right are the same; on: a tone's level differs by 0.25 dB between left and right (new value on every run) | | |
