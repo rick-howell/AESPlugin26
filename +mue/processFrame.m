@@ -45,7 +45,12 @@ fs = state.fs;
 
 % --- crossover -----------------------------------------------------------------
 % Sorting makes the lower knob value the low crossover, whichever knob it is.
-freqHz = sort(controls.xoverHz) .* components.xoverFreqScale;
+% The crossovers then stay a minimum distance apart, so that no band
+% vanishes when two knobs meet: the lower one pushes the upper one up.
+xoverRangeHz = [internal.minXoverHz, internal.maxXoverFractionOfFs * fs];
+knobHz = mue.spaceCrossovers(sort(controls.xoverHz), 1, ...
+    internal.minXoverSpacingOct, xoverRangeHz);
+freqHz = knobHz .* components.xoverFreqScale;
 resonance = controls.xoverRes .* components.xoverResScale;
 coeffs = mue.designCrossover(freqHz, resonance, fs, controls.xoverType);
 [bands, state.xover] = mue.splitBands(in, state.xover, coeffs);
