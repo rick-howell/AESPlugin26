@@ -277,10 +277,10 @@ end
 %% Groups
 function rows = checkCrossoverAndAnalogModel(cfg)
 %CHECKCROSSOVERANDANALOGMODEL The nine rows of group A.
-exchangedDifference = measureExchangedKnobs(cfg);
+exchanged = measureExchangedKnobs(cfg);
 rows = [checkXoverType(cfg), ...
-        checkXoverFrequency("LowXoverHz", exchangedDifference, cfg), ...
-        checkXoverFrequency("HighXoverHz", exchangedDifference, cfg), ...
+        checkXoverFrequency("LowXoverHz", exchanged, cfg), ...
+        checkXoverFrequency("HighXoverHz", exchanged, cfg), ...
         checkResonance(cfg), ...
         checkSaturation(cfg), ...
         checkPartSwitches(cfg), ...
@@ -356,27 +356,54 @@ for typeIndex = 1:numel(types)
 end
 end
 
-function difference = measureExchangedKnobs(cfg)
-%MEASUREEXCHANGEDKNOBS Output with the two crossover knob values exchanged against the usual order.
-%   difference   largest difference between the samples of the two outputs,
-%                linear amplitude (full scale is 1)
-tones = makeSteadyTones(cfg.bandToneHz, cfg.bandToneLevelDb, cfg);
-exchanged.LowXoverHz = cfg.start.HighXoverHz;
-exchanged.HighXoverHz = cfg.start.LowXoverHz;
-difference = largestDifference(processOnce(struct(), tones, cfg), ...
-    processOnce(exchanged, tones, cfg));
+function exchanged = measureExchangedKnobs(cfg)
+%MEASUREEXCHANGEDKNOBS Where the crossovers sit with the two knob values exchanged.
+%   With LowXoverHz above HighXoverHz the knobs push each other: both
+%   crossovers sit one critical band apart around the knobs' centre on the
+%   Bark scale (mue.spaceCrossovers). A tone at each expected crossover
+%   frequency goes through the band next to it alone.
+%   exchanged.freqHz     expected crossover frequencies, Hz, [low high]
+%   exchanged.gapBark    their distance on the Bark scale
+%   exchanged.changeDb   output level minus input level of each tone, dB
+%   exchanged.expectedDb expected value of changeDb: -6.02 dB at each
+%                        crossover; the high band also passes the high-pass
+%                        of the low crossover, which matters when the two
+%                        are close (Linkwitz-Riley high-pass: r^4/(1+r^4)
+%                        with r = frequency / crossover frequency)
+knobHz = [cfg.start.HighXoverHz; cfg.start.LowXoverHz];
+freqHz = mue.spaceCrossovers(knobHz, cfg.fs)';
+toBark = @(f) 26.81 * f ./ (1960 + f) - 0.53;   % Traunmueller 1990, as in mue.spaceCrossovers
+mutedBands = {["MidMute", "HighMute"], ["LowMute", "MidMute"]};
+changeDb = zeros(1, 2);
+for stage = 1:2
+    settings = cfg.noGainChange;
+    settings.LowXoverHz = knobHz(1);
+    settings.HighXoverHz = knobHz(2);
+    settings.(mutedBands{stage}(1)) = true;
+    settings.(mutedBands{stage}(2)) = true;
+    tone = makeSteadyTones(freqHz(stage), cfg.xoverToneLevelDb, cfg);
+    changeDb(stage) = outputToneLevelsDb(settings, tone, freqHz(stage), cfg) ...
+        - cfg.xoverToneLevelDb;
+end
+exchanged.freqHz = freqHz;
+exchanged.gapBark = diff(toBark(freqHz));
+exchanged.changeDb = changeDb;
+ratio = freqHz(2) / freqHz(1);
+exchanged.expectedDb = cfg.crossoverLevelDb + [0, 20*log10(ratio^4 / (1 + ratio^4))];
 end
 
-function row = checkXoverFrequency(control, exchangedDifference, cfg)
+function row = checkXoverFrequency(control, exchanged, cfg)
 %CHECKXOVERFREQUENCY Row for LowXoverHz or HighXoverHz.
-%   control               "LowXoverHz" or "HighXoverHz"
-%   exchangedDifference   from measureExchangedKnobs
+%   control     "LowXoverHz" or "HighXoverHz"
+%   exchanged   from measureExchangedKnobs
 if control == "LowXoverHz"
     knobHz = cfg.lowXoverTryHz;
+    stage = 1;
     bandName = "low";
     mutedBands = ["MidMute", "HighMute"];
 else
     knobHz = cfg.highXoverTryHz;
+    stage = 2;
     bandName = "high";
     mutedBands = ["LowMute", "MidMute"];
 end
@@ -393,33 +420,37 @@ for valueIndex = 1:numel(knobHz)
     changeDb(valueIndex) = outputToneLevelsDb(settings, tone, knobHz(valueIndex), cfg) ...
         - cfg.xoverToneLevelDb;
 end
-row = describeXoverFrequencyRow(control, knobHz, bandName, changeDb, exchangedDifference, cfg);
+row = describeXoverFrequencyRow(control, knobHz, bandName, changeDb, exchanged, stage, cfg);
 end
 
 function row = describeXoverFrequencyRow(control, knobHz, bandName, changeDb, ...
-        exchangedDifference, cfg)
+        exchanged, stage, cfg)
 %DESCRIBEXOVERFREQUENCYROW Texts and result of the row for LowXoverHz or HighXoverHz.
 %   knobHz                values tried, Hz
 %   bandName              "low" or "high": the band that was measured alone
 %   changeDb              output level minus input level of the tone at each
 %                         knob value, dB
-%   exchangedDifference   from measureExchangedKnobs
+%   exchanged             from measureExchangedKnobs
+%   stage                 1 for the low crossover, 2 for the high crossover
+gapBark = config.internalValues().minXoverGapBark;
 valuesTried = listNumbers(knobHz, "%g") + " Hz; exchanged knob values";
 measured = [ ...
     sprintf("tone at the knob frequency, %s band alone, no gain change; output " + ...
         "level minus input level: %s dB", bandName, listNumbers(changeDb, "%+.2f")); ...
-    sprintf("LowXoverHz = %g and HighXoverHz = %g (exchanged knob values), three " + ...
-        "tones; largest difference from the output with the starting settings: " + ...
-        "%.2g (full scale is 1)", cfg.start.HighXoverHz, cfg.start.LowXoverHz, ...
-        exchangedDifference)];
+    sprintf("LowXoverHz = %g and HighXoverHz = %g (exchanged knob values): crossovers " + ...
+        "at %s Hz, %.3f Bark apart; tone at the %s crossover, %s band alone: %+.2f dB", ...
+        cfg.start.HighXoverHz, cfg.start.LowXoverHz, listNumbers(exchanged.freqHz, "%.0f"), ...
+        exchanged.gapBark, bandName, bandName, exchanged.changeDb(stage))];
 expected = [ ...
     sprintf("%+.2f dB (+/-%g dB): a band of the Linkwitz-Riley type has half " + ...
         "the input amplitude at its crossover frequency", cfg.crossoverLevelDb, ...
         cfg.exactToleranceDb); ...
-    sprintf("at most %g (the same output): the lower knob value acts as the low " + ...
-        "crossover", cfg.sameOutputTolerance)];
+    sprintf("%g Bark apart, and %+.2f dB (+/-%g dB) at that crossover: the knobs " + ...
+        "push each other instead of crossing", gapBark, exchanged.expectedDb(stage), ...
+        cfg.exactToleranceDb)];
 isPass = [all(abs(changeDb - cfg.crossoverLevelDb) <= cfg.exactToleranceDb), ...
-    exchangedDifference <= cfg.sameOutputTolerance];
+    abs(exchanged.gapBark - gapBark) <= 1e-9 ...
+        && abs(exchanged.changeDb(stage) - exchanged.expectedDb(stage)) <= cfg.exactToleranceDb];
 row = makeRow(control, valuesTried, measured, expected, isPass);
 end
 

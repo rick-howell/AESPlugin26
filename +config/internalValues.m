@@ -67,6 +67,8 @@ v.maxAutoGainDb  = 24;    % dB; largest loudness correction in either direction
 % --- Crossover (mue.designCrossover) ---------------------------------------
 v.minXoverHz           = 10;    % Hz; lowest crossover frequency used by the DSP
 v.maxXoverFractionOfFs = 0.45;  % highest crossover frequency as a fraction of fs
+v.minXoverGapBark      = 1;     % Bark; least distance between two crossovers
+                                % (one critical band, mue.spaceCrossovers)
 
 % --- Temperature drift (mue.stepDrift) -------------------------------------
 v.driftTimeConstantS  = 30;    % s; how slowly the temperature offset changes

@@ -57,8 +57,9 @@ classdef MUE < audioPlugin
         % --- Crossover ---------------------------------------------------
         XoverType = MueXoverType.StateVariable12   % crossover filter type
         LowXoverHz = 120        % Hz; crossover knob 1
-        HighXoverHz = 2500      % Hz; crossover knob 2 (the lower of the two
-                                % knob values always acts as the low crossover)
+        HighXoverHz = 2500      % Hz; crossover knob 2 (a knob turned into the
+                                % other pushes it along: the crossovers stay at
+                                % least one critical band apart, mue.spaceCrossovers)
         XoverP1 = 0.5           % resonance (Q) of crossover 1, state variable type
         XoverP2 = 0.5           % resonance (Q) of crossover 2, state variable type
 

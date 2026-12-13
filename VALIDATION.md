@@ -42,14 +42,16 @@ Found by the measurements and changed on December 12:
 | Control | Default | Measured | Heard | Proposed change |
 |---|---|---|---|---|
 | Xover Type | StateVariable12 (was LinkwitzRiley24) | sum of the bands within 0.000 dB of the input for both types; band slope 24.1 and 11.7 dB per octave | The state variable type with its resonances sounds great. | Default changed to StateVariable12 (December 13). |
-| Low Xover | 120 Hz | low band is 6.02 dB down at the knob frequency (120, 500 Hz); exchanged knob values give the same output | | |
-| High Xover | 2500 Hz | high band is 6.02 dB down at the knob frequency (2500, 6000 Hz) | | |
+| Low Xover | 120 Hz | low band is 6.02 dB down at the knob frequency (120, 500 Hz); exchanged knob values: see the note below the table | Default works well. The knobs could pass each other. | Knobs push each other and stay at least 1 Bark apart (`mue.spaceCrossovers`, December 13). |
+| High Xover | 2500 Hz | high band is 6.02 dB down at the knob frequency (2500, 6000 Hz) | Default works well. | Same as Low Xover. |
 | P1 Res (SVF) | 0.5 | resonance 0.5 to 2: +12.04 dB at its own crossover, +0.04 dB at the other | Sounds great; the full range 0.5 to 4 is usable. No effect with LinkwitzRiley24, which keeps a fixed Q for its flat sum. | Range kept. Renamed from P1 Resonance, because the generated window cannot grey out a knob that does nothing in Linkwitz-Riley mode. |
 | P2 Res (SVF) | 0.5 | resonance 0.5 to 2: +12.03 dB at its own crossover, +0.01 dB at the other | Same as P1. | Range kept. Renamed from P2 Resonance, for the same reason. |
-| Saturation | On | tone with a +6 dBFS peak: peak -2.33 dBFS out (off: +5.99); tone with a -36 dBFS peak: -0.001 dB | | |
-| Part Variation | On | off: two objects give the same output; on: a tone's level differs by 0.31 dB between two objects (new value on every run) | | |
-| L/R Mismatch | On | off: left and right are the same; on: a tone's level differs by 0.25 dB between left and right (new value on every run) | | |
-| Temp Comp | On (no drift) | off: the level of a steady tone moves by 0.10 dB within 5 s; on: 0.00 dB | | |
+| Saturation | On | tone with a +6 dBFS peak: peak -2.33 dBFS out (off: +5.99); tone with a -36 dBFS peak: -0.001 dB | 0 dBFS is the right ceiling; works as a simple peak limiter. | None: On stays the default. |
+| Part Variation | On | off: two objects give the same output; on: a tone's level differs by 0.31 dB between two objects (new value on every run) | Subtle, on purpose. | None. |
+| L/R Mismatch | On | off: left and right are the same; on: a tone's level differs by 0.25 dB between left and right (new value on every run) | A mono source stays basically in the centre; the subtle widening sounds good. | None. |
+| Temp Comp | On (no drift) | off: the level of a steady tone moves by 0.10 dB within 5 s; on: 0.00 dB | Off: the drift is not audible to an average listener; an A-B null test shows it. Meant as subtle analog warmth. | None. |
+
+Crossover knobs (changed December 13): with the knob values exchanged (Low 2500 Hz, High 120 Hz) the crossovers sit 1 Bark apart around the knobs' centre on the Bark scale; `checkControls` measures where they sit and the band level at each.
 
 ## Part B (Sahan): compressor loop
 

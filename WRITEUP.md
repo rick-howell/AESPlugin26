@@ -16,11 +16,12 @@ MUE is a three-band compressor. Each band is one feedback gain-control loop that
 ## Part A: crossover and analog model (owner: Rick)
 
 - Three bands, as in OTT. The code is written for any band count.
-- Two crossover knobs, each 20 Hz to 20 kHz. The lower value always acts as the low crossover, so no knob stops at the other one.
+- Two crossover knobs, each 20 Hz to 20 kHz. No knob stops at the other one: a knob turned into the other pushes it along, so the low crossover never passes the high one and the two stay at least one critical band (1 Bark, Traunmueller 1990) apart. Close or crossed knobs place both crossovers 1 Bark apart around their centre on the Bark scale; this depends only on the knob values, so a saved session reopens with the same sound.
 - Two crossover types. Linkwitz-Riley, 24 dB per octave: the bands add back to the input within 0.00000001 dB. State variable, 12 dB per octave, with one resonance control per crossover (P1 Res and P2 Res, labelled SVF because they act only on this type): at resonance 2 it adds a 12.1 dB peak at the crossover frequency. A flat sum is not required of the analog type. The state variable type is the default: in listening its resonances sounded best, and the whole resonance range (0.5 to 4) is usable. At the default resonance of 0.5 its bands still add back to a flat magnitude, so the default setting does not colour the sound.
-- Saturation: a tanh curve with its ceiling at 0 dBFS, after each band's gain element and once more on the sum of the bands. It limits the short peaks that pass at note starts before the loop has reduced the gain.
+- Saturation: a tanh curve with its ceiling at 0 dBFS, after each band's gain element and once more on the sum of the bands. It limits the short peaks that pass at note starts before the loop has reduced the gain. It is on by default and meant as a simple peak limiter; in listening, 0 dBFS was the right ceiling.
 - Part Variation, L/R Mismatch and Temp Comp are switches, because some users want every instance and both channels to be identical. There is no unit number (a user who needs identical sound renders the audio) and no tolerance knob (the spreads are tolerance classes: 1 % resistors, 5 % capacitors, 2 mV transistor-pair mismatch).
-- Open: datasheet values for the spreads; a transistor gain-cell curve in place of tanh; listening result for the saturation ceiling.
+- In listening the part model is subtle on purpose. Part Variation makes two instances differ by about 0.3 dB, not enough to change the mix. With L/R Mismatch a mono source stays in the centre, with a slight widening that sounds good. With Temp Comp off the drift (about 0.1 dB within 5 s) is not heard as a level change; a null test of two renders shows it, and it is meant as subtle analog character.
+- Not built, left for later: datasheet values for the spreads (F27) and a transistor gain-cell curve in place of tanh (F26).
 
 ## Part B: compressor loop (owner: Sahan)
 

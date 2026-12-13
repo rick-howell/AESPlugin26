@@ -44,8 +44,9 @@ fs = state.fs;
     numSamples / fs, controls.tempComp);
 
 % --- crossover -----------------------------------------------------------------
-% Sorting makes the lower knob value the low crossover, whichever knob it is.
-freqHz = sort(controls.xoverHz) .* components.xoverFreqScale;
+% Knob order is kept; a knob turned into its neighbour pushes it along, so
+% two crossovers never come closer than one critical band.
+freqHz = mue.spaceCrossovers(controls.xoverHz, fs) .* components.xoverFreqScale;
 resonance = controls.xoverRes .* components.xoverResScale;
 coeffs = mue.designCrossover(freqHz, resonance, fs, controls.xoverType);
 [bands, state.xover] = mue.splitBands(in, state.xover, coeffs);
