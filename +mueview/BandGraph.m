@@ -199,10 +199,13 @@ classdef BandGraph < handle
 
             for b = 1:numBands
                 color = style.bandColors(b, :);
+                % Opaque areas in the band colour mixed with the background.
+                areaColor = graph.mixColors(style.graphColor, color, style.bandTint);
+                levelColor = graph.mixColors(style.graphColor, color, style.levelTint);
                 graphics.bandArea(b) = patch(ax, [1 1 1 1], [bottomDb bottomDb topDb topDb], ...
-                    color, 'FaceAlpha', style.bandAlpha, 'EdgeColor', 'none');
+                    areaColor, 'EdgeColor', 'none');
                 graphics.levelArea(b) = patch(ax, [1 1 1 1], bottomDb * [1 1 1 1], ...
-                    color, 'FaceAlpha', style.levelAlpha, 'EdgeColor', 'none');
+                    levelColor, 'EdgeColor', 'none');
                 graphics.inputLine(b) = line(ax, [1 1], [bottomDb bottomDb], ...
                     'Color', color, 'LineStyle', ':', 'LineWidth', 1.5);
                 graphics.thresholdLine(b) = line(ax, [1 1], [bottomDb bottomDb], ...
@@ -307,6 +310,11 @@ classdef BandGraph < handle
             else
                 side = "left";
             end
+        end
+
+        function color = mixColors(baseColor, tintColor, tintShare)
+            % Mix of two RGB colours; tintShare (0..1) is the share of tintColor.
+            color = (1 - tintShare) * baseColor + tintShare * tintColor;
         end
 
         function value = limitTo(value, range)

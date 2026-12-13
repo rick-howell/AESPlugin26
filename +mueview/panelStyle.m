@@ -55,8 +55,10 @@ style.floorColor       = [0.62 0.60 0.56];
 style.xoverColor       = [0.93 0.90 0.82];
 % One colour per band, low to high: copper, bone, steel blue.
 style.bandColors       = [0.82 0.50 0.24; 0.84 0.80 0.66; 0.42 0.62 0.80];
-style.bandAlpha        = 0.10;      % opacity of a band's area
-style.levelAlpha       = 0.26;      % opacity of the filled level of a band
+style.bandTint         = 0.10;      % share of the band colour in a band's area
+style.levelTint        = 0.34;      % share of the band colour in the filled level of a band
+                                    % (the rest is the graph's background; the areas are
+                                    % drawn opaque, because see-through areas redraw slowly)
 style.levelLimitsDb    = [-96 0];   % dBFS; range of the level axis
 style.spectrumHz       = logspace(log10(20), log10(20000), 120);   % Hz; points of the spectrum line
 style.spectrumWidthOct = 1/3;       % octaves; width of the band around each point
@@ -65,5 +67,8 @@ style.grabHeightDb     = 1.5;       % dB; a click this close to the Floor line g
 style.labelOffsetDb    = 2.5;       % dB; distance of a label above its line
 
 % --- Timing -----------------------------------------------------------------
-style.refreshPeriodS   = 0.05;      % s; time between two redraws
+style.refreshPeriodS   = 0.1;       % s; time between two redraws. Longer than a film
+                                    % frame on purpose: MUE's audio math runs in MATLAB
+                                    % at about real-time speed, and every redraw takes
+                                    % time away from it.
 end
