@@ -10,7 +10,7 @@ MUE has 26 controls: 16 knobs, 2 dropdowns, 8 switches. The split below gives ea
 
 ## A control is validated when
 
-1. **Measured:** a number shows that the output changes as the control's name says (a level in dB, a time in ms). `renderFile` prints the peak and RMS level of its input and output; the plot scripts print their numbers.
+1. **Measured:** its row in `scripts/checkControls.m` says PASS. The script sets each control to two or three values and compares the measured change of the output with what the control's name says (`addpath scripts; checkControls`, about 1 minute). On December 12 all 26 rows were PASS; the numbers are in the tables below.
 2. **Heard:** on electronic material (drum bus, synth bus, full mix) the control changes the sound as its name says over its whole range, without clicks, and its default is a usable starting value.
 3. **Recorded:** its row in the table of your part below is filled in.
 4. **Written:** the reason for it is in your part of `WRITEUP.md`.
@@ -33,20 +33,20 @@ The dictated brainstorm, the whiteboard photos and the two videos are not in the
 
 Questions that only listening can answer:
 - State variable type: at resonance 2 the crossover adds a 12 dB peak. Is the range of P1 and P2 (0.5 to 4) usable, or should it be narrower?
-- Saturation: with the ceiling at 0 dBFS it lowers a peak at -6 dBFS by 0.7 dB and a peak at -20 dBFS by 0.03 dB, so it acts only near full scale. Should `saturationCeilingDb` be lower?
+- Saturation: with the ceiling at 0 dBFS each of the two tanh stages (band, then sum) lowers a peak at -6 dBFS by 0.7 dB and a peak at -20 dBFS by 0.03 dB; a sine with a 0 dBFS peak passes both stages and comes out with a peak of -3.9 dBFS. So the saturation acts only near full scale and is strong there. Is 0 dBFS the right value for `saturationCeilingDb`, and is On the right default?
 - Part Variation: the spread is small (Target 0.22 dB, crossover frequency 1.2 %). Can it be heard, and should the tolerance classes in `+config/componentSpread.m` follow datasheet values (F27)?
 
 | Control | Default | Measured | Heard | Proposed change |
 |---|---|---|---|---|
-| Xover Type | LinkwitzRiley24 | | | |
-| Low Xover | 120 Hz | | | |
-| High Xover | 2500 Hz | | | |
-| P1 Resonance | 0.5 | | | |
-| P2 Resonance | 0.5 | | | |
-| Saturation | On | | | |
-| Part Variation | On | | | |
-| L/R Mismatch | On | | | |
-| Temp Comp | On (no drift) | | | |
+| Xover Type | LinkwitzRiley24 | sum of the bands within 0.000 dB of the input for both types; band slope 24.1 and 11.7 dB per octave | | |
+| Low Xover | 120 Hz | low band is 6.02 dB down at the knob frequency (120, 500 Hz); exchanged knob values give the same output | | |
+| High Xover | 2500 Hz | high band is 6.02 dB down at the knob frequency (2500, 6000 Hz) | | |
+| P1 Resonance | 0.5 | resonance 0.5 to 2: +12.04 dB at its own crossover, +0.04 dB at the other | | |
+| P2 Resonance | 0.5 | resonance 0.5 to 2: +12.03 dB at its own crossover, +0.01 dB at the other | | |
+| Saturation | On | tone with a +6 dBFS peak: peak -2.33 dBFS out (off: +5.99); tone with a -36 dBFS peak: -0.001 dB | | |
+| Part Variation | On | off: two objects give the same output; on: a tone's level differs by 0.31 dB between two objects (new value on every run) | | |
+| L/R Mismatch | On | off: left and right are the same; on: a tone's level differs by 0.25 dB between left and right (new value on every run) | | |
+| Temp Comp | On (no drift) | off: the level of a steady tone moves by 0.10 dB within 5 s; on: 0.00 dB | | |
 
 ## Part B (Sahan): compressor loop
 
@@ -56,16 +56,20 @@ Questions that only listening can answer:
 - Attack or Release below 1 ms on bass: tones below about 100 Hz make the measured level ripple. Is the distortion acceptable?
 - K-weighted against Flat RMS on bass-heavy material: is the difference audible and is K-weighted the right default?
 
+Found by the measurements, for the owner of this part to decide:
+- **Knee and high ratios.** The 6 dB knee is applied to the detected output level. In input level it covers 3 dB times the ratio above Target: 12 dB at 4:1, 60 dB at 20:1. So Downward 20 acts like about 12:1 (the output rises 0.99 dB while the input rises from -12 to 0 dBFS), and with Upward 2 and Downward 20 an input at Target comes out 1.7 dB below Target. Downward 4 follows 4:1 from 12 dB above Target upward. A possible change: divide the knee width by the ratio on each side of Target, so that the knee covers 6 dB of input level (`+mue/makeGainLaw.m`, `+mue/computeGainDb.m`).
+- **Neighbouring bands.** With all three bands on, a 1 kHz tone at -12 dBFS comes out at -19.4 dBFS; with the mid band alone it comes out at -21.1 dBFS. The high band raises the quiet part of the tone that the crossover sends to it.
+
 | Control | Default | Measured | Heard | Proposed change |
 |---|---|---|---|---|
-| Weighting | KWeighted | | | |
-| Upward | 2 | | | |
-| Downward | 4 | | | |
-| Attack | 10 ms | 12.4 and 11.8 ms (`plotStepResponse`) | | |
-| Release | 100 ms | 82.9 and 83.5 ms (`plotStepResponse`) | | |
-| Low Target | -24 dB | | | |
-| Mid Target | -24 dB | | | |
-| High Target | -24 dB | | | |
+| Weighting | KWeighted | output with KWeighted minus output with FlatRMS: +3.10 dB for a 40 Hz tone, -1.67 dB for an 8 kHz tone (K-weighting predicts +3.13 and -1.67) | | |
+| Upward | 2 | tone 20 dB below Target, mid band alone, ratios 1, 2, 4: -44.2, -34.2, -29.1 dBFS (formula: -44, -34, -29) | | |
+| Downward | 4 | tone 12 dB above Target, mid band alone, ratios 1, 4, 20: -12.2, -21.1, -24.2 dBFS (formula: -12, -21, -23.4) | | |
+| Attack | 10 ms | knob 2, 20, 200 ms: 2.8, 22.4, 234.6 ms; at 10 ms: 12.4 and 11.8 ms (`plotStepResponse`) | | |
+| Release | 100 ms | knob 5, 100, 2000 ms: 8.1, 90.6, 1645 ms; at 100 ms: 82.9 and 83.5 ms (`plotStepResponse`) | | |
+| Low Target | -24 dB | Target +6 dB: the band's tone +2.98 dB (formula: +3.0), other bands at most 0.02 dB | | |
+| Mid Target | -24 dB | Target +6 dB: the band's tone +2.99 dB, other bands at most 0.03 dB | | |
+| High Target | -24 dB | Target +6 dB: the band's tone +2.98 dB, other bands 0.00 dB | | |
 
 ## Part C (Sam): Floor, classifier, levels and output
 
@@ -77,15 +81,15 @@ Also in this part: a check of a new clone in an empty folder (`checkAll`, Audio 
 
 | Control | Default | Measured | Heard | Proposed change |
 |---|---|---|---|---|
-| Floor | -60 dB | -75 dBFS sine in, -85.7 dBFS out | | |
-| Low Gain | 0 dB | | | |
-| Mid Gain | 0 dB | | | |
-| High Gain | 0 dB | | | |
-| Low Mute | Off | | | |
-| Mid Mute | Off | | | |
-| High Mute | Off | | | |
-| Auto Gain | Off | output loudness within 0.5 dB of input loudness (unit test) | | |
-| Output | 0 dB | | | |
+| Floor | -60 dB | tone at -70 dBFS with Floor -90, -60, -40 dB: -52.2, -75.6, -96.1 dBFS out | | |
+| Low Gain | 0 dB | +6 dB: the band's tone +5.96 dB, other bands at most 0.04 dB | | |
+| Mid Gain | 0 dB | +6 dB: the band's tone +5.98 dB, other bands at most 0.08 dB | | |
+| High Gain | 0 dB | +6 dB: the band's tone +5.96 dB, other bands at most 0.01 dB | | |
+| Low Mute | Off | the band's tone 40.5 dB lower (the rest reaches the next band through the crossover) | | |
+| Mid Mute | Off | the band's tone 45.1 dB lower | | |
+| High Mute | Off | the band's tone 41.7 dB lower | | |
+| Auto Gain | Off | pink noise at -30 dBFS, output loudness minus input loudness: +5.28 dB off, -0.03 dB on | | |
+| Output | 0 dB | -12 and +6 dB on the knob: -12.00 and +6.00 dB at the output | | |
 
 ## Facts the team asked about on December 12
 

@@ -83,6 +83,8 @@ All numbers are printed by the scripts in `scripts/` on MATLAB R2026a, with part
 
 ![Classifier test samples](docs/tailClassifier.png)
 
+**Controls.** `scripts/checkControls.m` sets each of the 26 controls to two or three values and compares the measured change of the output with what the control's name says: 26 of 26 rows pass.
+
 **Checks.** `scripts/checkAll.m`: Code Analyzer 0 messages, 56 unit tests pass, `validateAudioPlugin MUE` passes with generated C++ code. Built with Xcode 27.2 as Audio Unit and VST3; Apple's `auval` reports "AU VALIDATION SUCCEEDED".
 
 ## Known limits

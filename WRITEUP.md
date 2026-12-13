@@ -28,7 +28,7 @@ MUE is a three-band compressor. Each band is one feedback gain-control loop that
 - Detector in two stages: a mean-square average of at most 5 ms, then attack and release smoothing of the level in dB (Giannoulis, Massberg and Reiss, JAES 2012, prefer smoothing in the log domain). A unit test checks that level steps of 2 dB and of 20 dB both settle in about the set time.
 - Ratios are whole numbers: Upward 1 to 10, Downward 1 to 20. 20:1 is close to limiting; Upward stops lower because upward gain raises noise.
 - Attack and Release are continuous values in ms. Release goes down to 0.1 ms.
-- Knee: 6 dB wide, at Target and at the limits of the gain element (18 dB boost, 36 dB cut). No knee knob, as in OTT.
+- Knee: 6 dB wide in the detected (output) level, at Target and at the limits of the gain element (18 dB boost, 36 dB cut). In input level the knee is wider by the ratio. No knee knob, as in OTT.
 - Depth is fixed at 100 % inside the code. The team considered a Depth knob because OTT has one, and left it out so that it does not distract from the main controls.
 - Open: default ratios, times and Targets after listening on electronic material; comparison with OTT on the same material.
 
@@ -48,6 +48,7 @@ MUE is a three-band compressor. Each band is one feedback gain-control loop that
 | Sum of the bands, Linkwitz-Riley (`plotBandSum`) | within 0.00000001 dB of the input |
 | Spread over 100 instances (`plotUnitSpread`) | Target 0.22 dB, loop gain 0.5 %, attack time 1.6 %, crossover frequency 1.2 % |
 | Classifier on test clips (`trainTailClassifier`) | 90.1 %, against 50.0 % for the plain Floor |
+| All 26 controls (`checkControls`) | each control changes the output as its name says: 26 of 26 rows pass |
 | Checks (`checkAll`) | Code Analyzer 0 messages, 56 unit tests pass, `validateAudioPlugin MUE` passes with generated C++ code |
 | Build | Audio Unit and VST3 with Xcode 27.2; Apple's `auval` reports "AU VALIDATION SUCCEEDED" |
 
@@ -58,6 +59,8 @@ MUE is a three-band compressor. Each band is one feedback gain-control loop that
 - Tones below about 100 Hz are averaged over less than one period, so the measured level ripples there.
 - The saturation is a plain tanh curve without oversampling, so it can alias when driven hard.
 - A feedback loop cannot look ahead.
+- The knee is 6 dB wide in output level, which is 3 dB times the ratio in input level above Target. At Downward 20 the loop therefore acts like about 12:1 over the top 12 dB of input.
+- With all three bands on, a band also raises the quiet part of a tone that the crossover sends to it from the neighbouring band: a 1 kHz tone at -12 dBFS comes out 1.7 dB higher than with the mid band alone.
 
 ## How the team worked
 

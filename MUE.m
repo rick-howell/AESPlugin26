@@ -251,12 +251,16 @@ classdef MUE < audioPlugin
             % instance is created, taken from the clock, so that every
             % instance is a different unit.
             if coder.target('MATLAB')
-                % In MATLAB: milliseconds of the clock. MATLAB's global
-                % random state is left alone.
-                seed = 1 + mod(floor(posixtime(datetime('now')) * 1000), 2147483646);
+                % In MATLAB: microseconds of the clock, so that two objects
+                % created one right after the other get different seeds
+                % (with milliseconds, about half of such pairs were the
+                % same unit). MATLAB's global random state is left alone.
+                seed = 1 + mod(floor(posixtime(datetime('now')) * 1e6), 2147483646);
             else
                 % In the generated plug-in: the plug-in's own copy of the
-                % random generator, seeded from the clock.
+                % random generator, seeded from the clock. rng('shuffle')
+                % returns only after its clock value has changed, so
+                % instances created one after another get different seeds.
                 rng('shuffle');
                 seed = 1 + floor(rand * 2147483645);
             end

@@ -6,9 +6,10 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 - **Who:** write your name here before you start, so two agents do not build the same feature.
 - **Reason:** the team's stated reason. Keep it in the team's own terms; the submission document quotes it.
 
-## State of the work (Sam's Mac, December 12, 7:45 PM EST)
+## State of the work (Sam's Mac, December 12, 8:30 PM EST)
 
 - Tonight: each team member checks one third of the 26 controls (`VALIDATION.md`) and edits one part of the write-up for the judges (`WRITEUP.md`). The interface is reworked on December 13, after the checks.
+- `scripts/checkControls.m` measures all 26 controls: 26 of 26 rows pass (December 12). A new clone of the repository passes `checkAll` and builds the Audio Unit.
 - Verified on MATLAB R2026a: `scripts/checkAll.m` passes (Code Analyzer clean, all unit tests pass, `validateAudioPlugin MUE` passes with C++ code generation and the compiled test bench).
 - Built with Xcode 27.2 through `scripts/buildPlugin.m`: Audio Unit and VST3. Apple's `auval -v aufx MUE1 UMMu` reports "AU VALIDATION SUCCEEDED". Both files are installed in Sam's plug-in folders.
 - Not done yet: listening tests in a DAW and tuning of the default values; the measured plots in the README are from the scripts, not from listening.

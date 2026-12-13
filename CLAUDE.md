@@ -43,7 +43,7 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 | `tests/` | One `matlab.unittest` class per function group. |
 | `WRITEUP.md` | Draft of the document for the judges: what is new, the reason for each decision, measured results, limits. One part per team member. |
 | `VALIDATION.md` | Who checks which of the 26 controls, how to hear the plug-in, tables for the results, facts about the submission and the interface. |
-| `scripts/` | `checkAll.m` (full check), `plotStepResponse.m`, `plotStaticCurve.m`, `plotBandSum.m`, `plotUnitSpread.m`, `renderFile.m` (process an audio file), `buildPlugin.m`, `trainTailClassifier.m` (fits the classifier weights). Not needed by the plug-in. |
+| `scripts/` | `checkAll.m` (full check), `plotStepResponse.m`, `plotStaticCurve.m`, `plotBandSum.m`, `plotUnitSpread.m`, `renderFile.m` (process an audio file), `buildPlugin.m`, `trainTailClassifier.m` (fits the classifier weights), `checkControls.m` (measures for each of the 26 controls whether the output changes as its name says). Not needed by the plug-in. |
 
 ## Rules
 
