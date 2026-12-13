@@ -8,8 +8,8 @@ classdef MUE < audioPlugin
 %   feedback detector, as in analog compressors) and moves that level
 %   toward the band's Threshold: bands below Threshold are raised (upward
 %   compression) and bands above Threshold are lowered (downward compression),
-%   from the same loop. The level is measured with K-weighting, the
-%   weighting that LUFS loudness uses, or as plain RMS. A soft saturation
+%   from the same loop. The level is measured as plain RMS (default) or
+%   with K-weighting, the weighting that LUFS loudness uses. A soft saturation
 %   after each gain element compresses the short peaks at note starts.
 %
 %   WHAT IS NEW, AND WHAT MATERIAL IT IS FOR
@@ -84,7 +84,7 @@ classdef MUE < audioPlugin
         XoverP2 = 0.5           % resonance (Q) of crossover 2, state variable type
 
         % --- Gain loop, all bands ------------------------------------------
-        Weighting = MueWeighting.KWeighted         % detector weighting
+        Weighting = MueWeighting.FlatRMS           % detector weighting
         UpwardRatio = 3         % :1 below Threshold (whole numbers)
         DownwardRatio = 5       % :1 above Threshold (whole numbers)
         AttackMs = 10           % ms; time constant while the level rises

@@ -65,7 +65,7 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 | `XoverType` | Xover Type | LinkwitzRiley24, StateVariable12 | StateVariable12 |
 | `LowXoverHz`, `HighXoverHz` | Low Xover, High Xover | 20 to 20000 Hz, log (a knob turned into the other pushes it; at least 1 Bark apart) | 120, 2500 |
 | `XoverP1`, `XoverP2` | P1 Res (SVF), P2 Res (SVF) | Q 0.5 to 4, log (state variable type only) | 0.5 |
-| `Weighting` | Weighting | KWeighted, FlatRMS | KWeighted |
+| `Weighting` | Weighting | KWeighted, FlatRMS | FlatRMS |
 | `UpwardRatio` | Upward | 1 to 10, whole numbers | 3 |
 | `DownwardRatio` | Downward | 1 to 20, whole numbers | 5 |
 | `AttackMs` | Attack | 0.1 to 200 ms, log | 10 |
