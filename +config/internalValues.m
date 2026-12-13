@@ -72,9 +72,9 @@ v.minXoverSpacingOct   = 0.5;   % octaves; smallest distance between two crossov
                                 % frequency ratio, so the narrowest band is equally
                                 % wide for the ear at every frequency.
 
-% --- Band display in MATLAB (mueview.openBandDisplay) ----------------------
+% --- Panel in MATLAB (mueview.openPanel) ----------------------------
 v.displayBufferSamples = 8192;  % samples; length of the input kept for the
-                                % spectrum of the display. 8192 samples give
+                                % spectrum of the panel. 8192 samples give
                                 % bins 5.4 Hz apart at 44.1 kHz, enough to
                                 % draw the spectrum down to 20 Hz.
 

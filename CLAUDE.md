@@ -110,6 +110,7 @@ Stereo in, stereo out, no added latency. Sample rates: every rate `validateAudio
 ```
 matlab -batch "addpath('scripts'); ok = checkAll(); exit(double(~ok))"   # full check
 matlab -batch "runtests('tests')"                                        # tests only
+matlab -batch "addpath('scripts'); buildFastProcess"                     # compile the audio math for smooth audio inside MATLAB; again after changes in +mue or +config
 matlab -batch "validateAudioPlugin MUE"                                  # plug-in check with code generation
 matlab -batch "generateAudioPlugin -au -outdir build MUE"                # Audio Unit, as the judges build it
 ```

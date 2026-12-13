@@ -15,7 +15,7 @@ function buffer = keepLatestSamples(buffer, frame)
 %   MUE.process calls this only when it runs in MATLAB; the generated
 %   plug-in does not contain it.
 %
-%   See also mueview.openBandDisplay, mueview.smoothSpectrumDb.
+%   See also mueview.openPanel, mueview.smoothSpectrumDb.
 
 bufferLength = size(buffer, 1);
 mono = mean(frame, 2);

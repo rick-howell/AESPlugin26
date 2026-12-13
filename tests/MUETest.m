@@ -51,6 +51,19 @@ classdef MUETest < matlab.unittest.TestCase
             testCase.verifyTrue(all(isfinite(y(:))));
         end
 
+        function compiledAudioMathGivesTheSameOutput(testCase)
+            % Where scripts/buildFastProcess.m has made processFrame_mex,
+            % it must give the output of mue.processFrame for the same
+            % inputs. Without the compiled file the test is skipped.
+            testCase.assumeEqual(exist('processFrame_mex', 'file'), 3, ...
+                'processFrame_mex has not been built on this computer.');
+            inputs = getProcessInputs(MUE);
+            x = 0.2 * randn(2048, 2);
+            expected = mue.processFrame(x, x, inputs.state, inputs.controls, inputs.components);
+            actual = processFrame_mex(x, x, inputs.state, inputs.controls, inputs.components);
+            testCase.verifyEqual(actual, expected, 'AbsTol', 1e-12);
+        end
+
         function resetClearsTheMemory(testCase)
             % After reset the same input must give the same output again
             % (with nominal parts and no temperature drift).

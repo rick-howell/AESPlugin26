@@ -21,7 +21,7 @@ function levelDb = smoothSpectrumDb(samples, fs, centerHz, widthOct)
 %   Where a band is narrower than the distance between two FFT bins, the
 %   nearest bin is used.
 %
-%   See also mueview.openBandDisplay, mueview.keepLatestSamples.
+%   See also mueview.openPanel, mueview.keepLatestSamples.
 
 numSamples = size(samples, 1);
 silenceDb = -120;                       % dB; level shown for a band without signal

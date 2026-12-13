@@ -106,8 +106,10 @@ classdef MUE < audioPlugin
     properties (Access = private)
         pState              % memory between frames (mue.initState)
         pDrawnComponents    % this instance's part deviations (mue.drawComponentSet)
-        pDisplaySamples     % most recent input samples, for the band display
-                            % in MATLAB (mueview.openBandDisplay)
+        pDisplaySamples     % most recent input samples, for the panel in
+                            % MATLAB (mueview.openPanel)
+        pUseCompiled = false    % true: in MATLAB, process calls the compiled
+                                % copy of mue.processFrame (scripts/buildFastProcess.m)
     end
 
     properties (Constant)
@@ -222,6 +224,9 @@ classdef MUE < audioPlugin
             [plugin.pDrawnComponents, plugin.pState.seed] = mue.drawComponentSet( ...
                 MUE.makeSeed(), internal.numBands, internal.numChannels, spread);
             plugin.pDisplaySamples = zeros(internal.displayBufferSamples, 1);
+            if coder.target('MATLAB')
+                plugin.pUseCompiled = MUE.canUseCompiledProcess();
+            end
         end
 
         function out = process(plugin, in)
@@ -232,10 +237,18 @@ classdef MUE < audioPlugin
             % EXTENSION POINT F22: with a second input bus, the sidechain
             % audio replaces the second `in` below, and getControls reads
             % the three sidechain switches.
-            [out, plugin.pState] = mue.processFrame(in, in, plugin.pState, ...
-                controls, components);
-            % The band display exists only in MATLAB, so the generated
-            % plug-in does not keep these samples.
+            if coder.target('MATLAB') && plugin.pUseCompiled
+                % The same function, compiled, because MATLAB runs the
+                % per-sample loops of the .m code only at about real-time
+                % speed (scripts/buildFastProcess.m).
+                [out, plugin.pState] = processFrame_mex(in, in, plugin.pState, ...
+                    controls, components);
+            else
+                [out, plugin.pState] = mue.processFrame(in, in, plugin.pState, ...
+                    controls, components);
+            end
+            % The panel exists only in MATLAB, so the generated plug-in
+            % does not keep these samples.
             if coder.target('MATLAB')
                 plugin.pDisplaySamples = mueview.keepLatestSamples( ...
                     plugin.pDisplaySamples, in);
@@ -254,6 +267,18 @@ classdef MUE < audioPlugin
             % section. Audio Test Bench calls this from its visualization
             % button.
             figureHandle = mueview.openPanel(plugin);
+        end
+
+        function inputs = getProcessInputs(plugin)
+            % The present inputs of mue.processFrame (MATLAB only):
+            %   inputs.state        memory between frames (mue.initState)
+            %   inputs.controls     control values (getControls)
+            %   inputs.components   part deviations (mue.selectComponentSet)
+            % scripts/buildFastProcess.m takes their types and sizes from here.
+            inputs.state = plugin.pState;
+            inputs.controls = getControls(plugin);
+            inputs.components = mue.selectComponentSet(plugin.pDrawnComponents, ...
+                plugin.ComponentVariation, plugin.LRMismatch);
         end
 
         function data = getDisplayData(plugin)
@@ -301,6 +326,29 @@ classdef MUE < audioPlugin
     end
 
     methods (Static, Access = private)
+        function canUse = canUseCompiledProcess()
+            % True when the compiled copy of mue.processFrame exists and
+            % is newer than every file in +mue and +config (MATLAB only).
+            % An older copy would play the code as it was before the last
+            % change, so it is not used, and a message says so.
+            compiledPath = which('processFrame_mex');
+            canUse = false;
+            if isempty(compiledPath)
+                return
+            end
+            projectFolder = fileparts(mfilename('fullpath'));
+            sources = [dir(fullfile(projectFolder, '+mue', '*.m')); ...
+                dir(fullfile(projectFolder, '+config', '*.m'))];
+            compiled = dir(compiledPath);
+            canUse = compiled.datenum > max([sources.datenum]);
+            if ~canUse
+                warning('MUE:compiledProcessIsOld', ['The compiled audio math ' ...
+                    '(processFrame_mex) is older than the code in +mue or +config, ' ...
+                    'so MUE uses the slower .m code. Run buildFastProcess (in ' ...
+                    'scripts) to compile it again.']);
+            end
+        end
+
         function levelDb = meanLevelDb(channelLevelsDb)
             % Power mean over the channels of levels in dB.
             %   channelLevelsDb   size [1, numChannels, numBands]

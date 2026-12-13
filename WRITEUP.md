@@ -49,7 +49,7 @@ MUE is a three-band compressor. Each band is one feedback gain-control loop that
 | Spread over 100 instances (`plotUnitSpread`) | Threshold 0.22 dB, loop gain 0.5 %, attack time 1.6 %, crossover frequency 1.2 % |
 | Classifier on test clips (`trainTailClassifier`) | 90.1 %, against 50.0 % for the plain Floor |
 | All 26 controls (`checkControls`) | each control changes the output as its name says: 26 of 26 rows pass |
-| Checks (`checkAll`) | Code Analyzer 0 messages, 71 unit tests pass, `validateAudioPlugin MUE` passes with generated C++ code |
+| Checks (`checkAll`) | Code Analyzer 0 messages, 72 unit tests pass, `validateAudioPlugin MUE` passes with generated C++ code |
 | Build | Audio Unit and VST3 with Xcode 27.2; Apple's `auval` reports "AU VALIDATION SUCCEEDED" |
 
 ## Limits
