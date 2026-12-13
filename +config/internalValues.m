@@ -20,7 +20,9 @@ v.depthPct     = 100;   % percent; scales every band's gain change.
 v.useFeedback  = true;  % true: detector reads the gain element's output.
                         % false: detector reads the band input (feedforward),
                         % kept for tests and comparison plots.
-v.kneeWidthDb  = 6;     % dB; width over which each corner of the gain law is smoothed
+v.kneeWidthDb  = 6;     % dB; width of input level over which the corner at Threshold
+                        % is smoothed (mue.makeGainLaw), and width of the
+                        % smoothed corners at the largest boost and cut
 v.maxBoostDb   = 18;    % dB; largest upward gain the gain element can give
 v.maxCutDb     = 36;    % dB; largest downward gain reduction
 

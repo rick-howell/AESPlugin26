@@ -29,7 +29,7 @@ MUE is a three-band compressor. Each band is one feedback gain-control loop that
 - Detector in two stages: a mean-square average of at most 5 ms, then attack and release smoothing of the level in dB (Giannoulis, Massberg and Reiss, JAES 2012, prefer smoothing in the log domain). A unit test checks that level steps of 2 dB and of 20 dB both settle in about the set time.
 - Ratios are whole numbers: Upward 1 to 10, Downward 1 to 20. 20:1 is close to limiting; Upward stops lower because upward gain raises noise.
 - Attack and Release are continuous values in ms. Release goes down to 0.1 ms.
-- Knee: 6 dB wide in the detected (output) level, at Threshold and at the limits of the gain element (18 dB boost, 36 dB cut). In input level the knee is wider by the ratio. No knee knob, as in OTT.
+- Knee: the corner at Threshold covers 6 dB of input level at every ratio. A feedback detector reads the output, and near Threshold one dB of output stands for R dB of input, so each side of the corner is made narrower by its own ratio in the detected level. A first version had the 6 dB in output level; at Downward 20 it then reached 60 dB of input, and the loop acted like about 12:1 (the output rose 1.03 dB while a 1 kHz tone rose from -12 to 0 dBFS). Now it rises 0.60 dB, which is 20:1. The corners at the limits of the gain element (18 dB boost, 36 dB cut) are 6 dB wide. No knee knob, as in OTT.
 - Depth is fixed at 100 % inside the code. The team considered a Depth knob because OTT has one, and left it out so that it does not distract from the main controls.
 - Open: default ratios, times and Thresholds after listening on electronic material; comparison with OTT on the same material.
 
@@ -60,7 +60,6 @@ MUE is a three-band compressor. Each band is one feedback gain-control loop that
 - Tones below about 100 Hz are averaged over less than one period, so the measured level ripples there.
 - The saturation is a plain tanh curve without oversampling, so it can alias when driven hard.
 - A feedback loop cannot look ahead.
-- The knee is 6 dB wide in output level, which is 3 dB times the ratio in input level above Threshold. At Downward 20 the loop therefore acts like about 12:1 over the top 12 dB of input.
 - With all three bands on, a band also raises the quiet part of a tone that the crossover sends to it from the neighbouring band: a 1 kHz tone at -12 dBFS comes out 1.7 dB higher than with the mid band alone.
 
 ## How the team worked
