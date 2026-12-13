@@ -30,7 +30,7 @@ sum of bands -> output gain -> out
 
 ## Build and check
 
-Keep `MUE.m`, `MueXoverType.m`, `MueWeighting.m`, `+mue/` and `+config/` together and make that folder the current folder in MATLAB R2026a (Audio Toolbox, DSP System Toolbox, Signal Processing Toolbox):
+Keep `MUE.m`, `MueXoverType.m`, `MueWeighting.m`, `+mue/`, `+mueview/` and `+config/` together and make that folder the current folder in MATLAB R2026a (Audio Toolbox, DSP System Toolbox, Signal Processing Toolbox):
 
 ```matlab
 validateAudioPlugin MUE
@@ -47,14 +47,19 @@ With MATLAB R2026a and Xcode 27, `generateAudioPlugin` stops with a message abou
 
 | Group | Controls |
 |-------|----------|
-| Crossover | Xover Type; Low Xover, High Xover (20 Hz to 20 kHz each; the lower value acts as the low crossover); P1, P2 Resonance (state variable type) |
+| Crossover | Xover Type; Low Xover, High Xover (20 Hz to 20 kHz each; the lower value acts as the low crossover, and the two stay half an octave apart); P1, P2 Resonance (state variable type) |
 | Loop | Weighting (K-weighted, flat RMS); Upward 1 to 10; Downward 1 to 20; Attack 0.1 to 200 ms; Release 0.1 to 2000 ms; Floor -90 to -20 dB |
 | Each band | Threshold -60 to 0 dB; Gain -24 to +12 dB; Mute |
 | Final stage | Saturation; Part Variation; L/R Mismatch; Temp Comp; Auto Gain; Output -24 to +24 dB |
 
+## Band display (MATLAB)
+
+`plugin = MUE; visualize(plugin)`, or the visualization button of Audio Test Bench, opens a window that shows the spectrum of the input, the three bands, each band's Threshold and level, the Floor and the two crossovers. Drag inside a band to move its Threshold, drag the dashed line to move the Floor, and drag a crossover line to move it; a crossover that meets the other one pushes it along. The window is a MATLAB figure and is not part of a generated VST or Audio Unit, which shows the control grid above.
+
 ## Where things are
 
 - `MUE.m`: plug-in class and controls. `+mue/processFrame.m`: the signal flow. One file in `+mue/` per stage.
+- `+mueview/`: the band display in MATLAB.
 - `+config/`: every fixed design value.
 - `tests/`: unit tests. `scripts/`: measurement plots, offline render, build.
 - `FEATURES.md`: every feature considered, its status and the reason for each decision.
@@ -86,7 +91,7 @@ All numbers are printed by the scripts in `scripts/` on MATLAB R2026a, with part
 
 **Controls.** `scripts/checkControls.m` sets each of the 26 controls to two or three values and compares the measured change of the output with what the control's name says: 26 of 26 rows pass.
 
-**Checks.** `scripts/checkAll.m`: Code Analyzer 0 messages, 56 unit tests pass, `validateAudioPlugin MUE` passes with generated C++ code. Built with Xcode 27.2 as Audio Unit and VST3; Apple's `auval` reports "AU VALIDATION SUCCEEDED".
+**Checks.** `scripts/checkAll.m`: Code Analyzer 0 messages, 65 unit tests pass, `validateAudioPlugin MUE` passes with generated C++ code. Built with Xcode 27.2 as Audio Unit and VST3; Apple's `auval` reports "AU VALIDATION SUCCEEDED".
 
 ## Known limits
 

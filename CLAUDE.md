@@ -12,7 +12,7 @@ MUE is a MATLAB `audioPlugin` for the AES MATLAB Plugin Student Hackathon (deadl
 ## Signal flow (`+mue/processFrame.m`)
 
 ```
-in -> splitBands (crossover) -> per band:
+in -> spaceCrossovers (minimum distance) -> splitBands (crossover) -> per band:
         computeFloor (band INPUT level and slope -> boost scale, floor cut)
         runGainLoop  (detector on the gain element's OUTPUT -> computeGainDb -> gain element)
         saturate, mute, band gain
@@ -25,10 +25,11 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 
 | File | Responsibility |
 |------|----------------|
-| `MUE.m` | Plug-in class: required comment block, controls (defaults and ranges), state storage. No DSP math. |
+| `MUE.m` | Plug-in class: required comment block, controls (defaults and ranges), state storage, `visualize` and `getDisplayData` for the band display. No DSP math. |
 | `MueXoverType.m`, `MueWeighting.m` | Enumerations behind the two dropdown controls. |
 | `+mue/processFrame.m` | The whole signal flow for one frame; calls the stage functions. |
-| `+mue/designCrossover.m`, `splitBands.m` | Crossover coefficients; band split with filter memory. |
+| `+mue/designCrossover.m`, `splitBands.m`, `spaceCrossovers.m` | Crossover coefficients; band split with filter memory; minimum distance between the two crossovers (the moved one pushes the other). |
+| `+mueview/openBandDisplay.m`, `smoothSpectrumDb.m`, `keepLatestSamples.m` | Band display in MATLAB (`visualize(plugin)`): spectrum, bands, Thresholds, crossovers and Floor, dragged with the mouse. Not part of the generated plug-in; not bound by rule 3. |
 | `+mue/designKWeighting.m` | K-weighting (LUFS) biquads for any sample rate. |
 | `+mue/computeFloor.m`, `classifyTail.m`, `makeFloorParams.m` | Floor; tail-or-note classifier (on, weights in `config.internalValues`, fitted by `scripts/trainTailClassifier.m`); floor coefficients. |
 | `+mue/runGainLoop.m` | Per-sample loop of one band: detector, stereo link, gain law, gain element. |
@@ -62,7 +63,7 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 | Property | Display name | Range | Default |
 |----------|--------------|-------|---------|
 | `XoverType` | Xover Type | LinkwitzRiley24, StateVariable12 | LinkwitzRiley24 |
-| `LowXoverHz`, `HighXoverHz` | Low Xover, High Xover | 20 to 20000 Hz, log (lower value acts as the low crossover) | 120, 2500 |
+| `LowXoverHz`, `HighXoverHz` | Low Xover, High Xover | 20 to 20000 Hz, log (lower value acts as the low crossover; the two stay 0.5 octave apart in the sound) | 120, 2500 |
 | `XoverP1`, `XoverP2` | P1, P2 Resonance | Q 0.5 to 4, log (state variable type only) | 0.5 |
 | `Weighting` | Weighting | KWeighted, FlatRMS | KWeighted |
 | `UpwardRatio` | Upward | 1 to 10, whole numbers | 2 |

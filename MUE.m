@@ -30,14 +30,19 @@ classdef MUE < audioPlugin
 %   on), and is tuned on that material.
 %
 %   HOW TO BUILD AND CHECK
-%   Keep MUE.m, MueXoverType.m, MueWeighting.m and the folders +mue and
-%   +config together, make that folder the current folder, then run
+%   Keep MUE.m, MueXoverType.m, MueWeighting.m and the folders +mue,
+%   +mueview and +config together, make that folder the current folder, then run
 %     validateAudioPlugin MUE
 %     generateAudioPlugin -au MUE        (or -vst3, or no flag for VST 2)
 %   With MATLAB R2026a and Xcode 27, generateAudioPlugin stops with a
 %   message about MACOSX_DEPLOYMENT_TARGET 10.15; scripts/buildPlugin.m
 %   makes the two settings that avoid it and then builds:
 %     addpath scripts; buildPlugin
+%   To see and drag the bands in MATLAB, open the band display:
+%     plugin = MUE; visualize(plugin)
+%   (in Audio Test Bench: the visualization button). It shows the spectrum
+%   of the input, the three bands, each band's Threshold and level, and
+%   the two crossovers, which push each other when they meet.
 %   Nothing else has to be run. The folders tests and scripts hold the
 %   team's own unit tests and measurement plots; the build needs neither.
 %
@@ -58,7 +63,9 @@ classdef MUE < audioPlugin
         XoverType = MueXoverType.LinkwitzRiley24   % crossover filter type
         LowXoverHz = 120        % Hz; crossover knob 1
         HighXoverHz = 2500      % Hz; crossover knob 2 (the lower of the two
-                                % knob values always acts as the low crossover)
+                                % knob values always acts as the low crossover,
+                                % and the two stay half an octave apart in the
+                                % sound: mue.spaceCrossovers)
         XoverP1 = 0.5           % resonance (Q) of crossover 1, state variable type
         XoverP2 = 0.5           % resonance (Q) of crossover 2, state variable type
 
@@ -95,6 +102,8 @@ classdef MUE < audioPlugin
     properties (Access = private)
         pState              % memory between frames (mue.initState)
         pDrawnComponents    % this instance's part deviations (mue.drawComponentSet)
+        pDisplaySamples     % most recent input samples, for the band display
+                            % in MATLAB (mueview.openBandDisplay)
     end
 
     properties (Constant)
@@ -203,6 +212,7 @@ classdef MUE < audioPlugin
             plugin.pState = mue.initState(internal.numBands, internal.numChannels, 44100);
             [plugin.pDrawnComponents, plugin.pState.seed] = mue.drawComponentSet( ...
                 MUE.makeSeed(), internal.numBands, internal.numChannels, spread);
+            plugin.pDisplaySamples = zeros(internal.displayBufferSamples, 1);
         end
 
         function out = process(plugin, in)
@@ -215,11 +225,43 @@ classdef MUE < audioPlugin
             % the three sidechain switches.
             [out, plugin.pState] = mue.processFrame(in, in, plugin.pState, ...
                 controls, components);
+            % The band display exists only in MATLAB, so the generated
+            % plug-in does not keep these samples.
+            if coder.target('MATLAB')
+                plugin.pDisplaySamples = mueview.keepLatestSamples( ...
+                    plugin.pDisplaySamples, in);
+            end
         end
 
         function reset(plugin)
             % Called when playback restarts or the sample rate changes.
             plugin.pState = mue.resetState(plugin.pState, getSampleRate(plugin));
+        end
+
+        function figureHandle = visualize(plugin)
+            % Opens the band display (MATLAB only): spectrum, bands,
+            % Thresholds and crossovers that can be dragged with the mouse.
+            % Audio Test Bench calls this from its visualization button.
+            figureHandle = mueview.openBandDisplay(plugin);
+        end
+
+        function data = getDisplayData(plugin)
+            % What the band display draws (MATLAB only):
+            %   data.samples         most recent input samples, mean of the
+            %                        channels, size [displayBufferSamples, 1]
+            %   data.fs              sample rate in Hz
+            %   data.inputLevelDb    level of each band at its input, dBFS,
+            %                        size [numBands, 1] (the floor detector)
+            %   data.outputLevelDb   level of each band after its gain
+            %                        element, dB, size [numBands, 1] (the
+            %                        level the loop compares with Threshold)
+            % Each level is the power mean of the channels.
+            floorLevelRow = 2;      % row of the level in state.floor (mue.computeFloor)
+            loopLevelRow = 8;       % row of the level in state.loop (mue.runGainLoop)
+            data.samples = plugin.pDisplaySamples;
+            data.fs = plugin.pState.fs;
+            data.inputLevelDb = MUE.meanLevelDb(plugin.pState.floor(floorLevelRow, :, :));
+            data.outputLevelDb = MUE.meanLevelDb(plugin.pState.loop(loopLevelRow, :, :));
         end
     end
 
@@ -248,6 +290,14 @@ classdef MUE < audioPlugin
     end
 
     methods (Static, Access = private)
+        function levelDb = meanLevelDb(channelLevelsDb)
+            % Power mean over the channels of levels in dB.
+            %   channelLevelsDb   size [1, numChannels, numBands]
+            %   levelDb           size [numBands, 1]
+            meanPower = mean(10.^(channelLevelsDb / 10), 2);
+            levelDb = reshape(10 * log10(meanPower), [], 1);
+        end
+
         function seed = makeSeed()
             % A different whole number (1 .. 2147483646) each time a plug-in
             % instance is created, so that every instance is a different

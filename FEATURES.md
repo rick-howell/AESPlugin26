@@ -6,6 +6,18 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 - **Who:** write your name here before you start, so two agents do not build the same feature.
 - **Reason:** the team's stated reason. Keep it in the team's own terms; the submission document quotes it.
 
+## Open points from Sam's review of the interface (December 13, about 1 AM EST)
+
+Not built; recorded so that the team can decide.
+
+- Layout: a tall rectangular window with a simple section (Upward, Downward, Attack, Release, Output), an advanced section (Thresholds and Gains per band, Auto Gain, Weighting, Xover Type) and an analog section (Temp Comp, L/R Mismatch, perhaps Part Variation). MATLAB's generated window cannot hide a section behind an "Advanced" button; sections side by side or one below the other are possible.
+- Switches: a box that is filled or empty instead of the rocker switches, whose on position Sam found hard to read.
+- Look: clean, with the analog controls looking analog ("rusty", brownish, steampunk) and some sign of the machine-learning part; must not copy OTT, least of all its colours. Sam wants Rick's ideas on this.
+- Knobs in Audio Test Bench react only to a grab on their outer ring. That is MathWorks' knob; a filmstrip picture per knob (`audioPluginParameter`, `Filmstrip`) changes the look, and whether it changes the grab area is not tested.
+- Part Variation switch: Sam recalls that the team agreed the user gets no such option ("we said with seeding specifically"); to be confirmed with Rick and Sahan.
+- Saturation: Sam does not recall asking for it; it comes from the whiteboard's "PEAK COMP -> VA SAT" (F20). Rick to confirm.
+- The classifier F25 is logistic regression: machine learning, and in form a single neuron with no hidden layer. The team will not call it a neural network.
+
 ## State of the work (Sam's Mac, December 12, 8:30 PM EST)
 
 - Tonight: each team member checks one third of the 26 controls (`VALIDATION.md`) and edits one part of the write-up for the judges (`WRITEUP.md`). The interface is reworked on December 13, after the checks.
@@ -21,7 +33,9 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 | ID | Feature | Where | Who | Reason |
 |----|---------|-------|-----|--------|
 | F01 | Three bands; code written for any band count | `config.internalValues`, `mue.splitBands` | Sam | Three bands as in OTT; a band-count choice was judged too much for a first interface. |
-| F02 | Two crossover knobs, 20 Hz to 20 kHz each; the lower value acts as the low crossover | `MUE.m`, `mue.processFrame` | Sam | The team dislikes controls that stop the user; when one knob passes the other, the sound behaves as if it pushed the other along. |
+| F02 | Two crossover knobs, 20 Hz to 20 kHz each; the lower value acts as the low crossover | `MUE.m`, `mue.processFrame` | Sam | The team dislikes controls that stop the user; when one knob passes the other, the sound behaves as if it pushed the other along. Sam, December 13: this alone is too confusing, because the knob that was not touched stays where it is on screen; see F46 and F47. |
+| F46 | Minimum distance of 0.5 octave between the two crossovers, in the sound and in the band display; the crossover being moved pushes the other one and is never stopped by it | `mue.spaceCrossovers`, `mue.processFrame`, `config.internalValues` (`minXoverSpacingOct`), `tests/spaceCrossoversTest.m` | Sam (agent) | Sam, December 13: "it should just start to push the other knob"; the middle band must not become minuscule, and the minimum distance must be relative to the frequency range. A distance in octaves is a frequency ratio, so the narrowest band is equally wide for the ear everywhere. 0.5 octave is a first value and has not been tuned by listening. In the standard control grid the pushed knob does not move on screen (MATLAB's generated window has no way for a plug-in to move a control); in the band display (F47) both crossover lines move. |
+| F47 | Band display in MATLAB: spectrum of the input in third-octave bands, the three bands as coloured areas, per band the Threshold, the input level and the level after the gain element, the Floor; Thresholds, crossovers and Floor are dragged with the mouse | `MUE.m` (`visualize`, `getDisplayData`), `+mueview/openBandDisplay.m`, `smoothSpectrumDb.m`, `keepLatestSamples.m`, `tests/bandDisplayTest.m` | Sam (agent) | Sam, December 13: a visual of low, mid and high "EQ graph style" shows the user when the mid band is squeezed; clicking a band and dragging moves its Threshold against the spectrum of the incoming signal, "so they can literally see where the threshold is activating". Sam's first idea was one slider with two pegs for the crossovers; the two crossover lines on the graph are those two pegs. MATLAB's generated plug-in window can hold only its stock controls, so the display is a MATLAB window opened by `visualize(plugin)` (Audio Test Bench: visualization button). It is not part of a generated VST or Audio Unit. Colours are the team's own (copper, bone, steel blue), not OTT's. This replaces the idea F41. |
 | F03 | Crossover type dropdown: Linkwitz-Riley 24 dB/oct, state variable 12 dB/oct with resonance P1 and P2 | `mue.designCrossover`, `MueXoverType.m` | Sam | Whiteboard: type dropdown "SVF" with knobs XOVER1, XOVER2, P1, P2. A flat sum is not required for the analog type. |
 | F04 | Mute per band | `mue.processFrame` | Sam | Whiteboard: MUTE box per band; lets a listener hear one band alone. |
 | F05 | Gain per band | `mue.processFrame` | Sam | Whiteboard: each stage has its own gain control. |
@@ -71,7 +85,6 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 | F35 | Anti-aliasing for the saturation (oversampling or antiderivative method) | `mue.saturate` | | The saturation creates harmonics above half the sample rate. |
 | F36 | Four or five bands; five-band mixing layout (sub, mud, tonal, harsh, highs) | `config.internalValues` | | Discussed as a later preset. |
 | F37 | Subtractive crossover that sums exactly; LC-ladder crossover | `mue.designCrossover`, `MueXoverType.m` | | More crossover types for the dropdown. |
-| F41 | MATLAB-only figure with gain-change meters per band | `mue.processFrame` | | Whiteboard: DISPLAY per band. The generated plug-in window cannot show meters. |
 | F44 | Depth knob, -200 % to +200 % | `config.internalValues` | | The team will try it later; negative values invert the gain change. |
 | F38 | Two macro knobs from principal component analysis of presets | none yet | | "The last thing we do." |
 | F39 | Match button from a reference track | none yet | | Possible advanced option. |
