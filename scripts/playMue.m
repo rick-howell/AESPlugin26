@@ -12,8 +12,7 @@ function plugin = playMue(audioFile, options)
 %
 %   playMue without a file name opens a window to choose the file. When
 %   that window is cancelled, a drum loop that comes with Audio Toolbox is
-%   played. On Windows, a double-click on "Play MUE.bat" in the project
-%   folder starts MATLAB and runs playMue this way.
+%   played.
 %
 %   Inputs:
 %     audioFile            path of an audio file (any format audioread
