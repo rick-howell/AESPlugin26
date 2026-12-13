@@ -4,7 +4,7 @@ Multiband upward/downward feedback compressor with a floor and modeled analog pa
 
 ## What it does
 
-MUE splits the signal into three bands and runs one automatic gain control loop in each band. Each loop measures the level at the output of its own gain element (a feedback detector) and moves that level toward the band's Threshold: quiet bands are raised, loud bands are lowered, from the same loop. The level is measured with K-weighting (the weighting LUFS uses) or as plain RMS.
+MUE splits the signal into three bands and runs one automatic gain control loop in each band. Each loop measures the level at the output of its own gain element (a feedback detector) and moves that level toward the band's Threshold: quiet bands are raised, loud bands are lowered, from the same loop. The level is measured as plain RMS (the default) or with K-weighting (the weighting LUFS uses).
 
 What is different from a standard multiband compressor:
 
@@ -68,7 +68,7 @@ The picture shows the grid of the generated plug-in as it was on December 12. Si
 
 All numbers are printed by the scripts in `scripts/` on MATLAB R2026a, with part variation off so that they repeat.
 
-**Attack and release (`plotStepResponse.m`).** A 1 kHz tone in 0.5 s blocks at -40, -12, -40, -6, -40 dBFS, default settings (Attack 10 ms, Release 100 ms). Time until the output level has covered 63 % of its change in dB: 12.1 ms and 10.9 ms after the two steps up, 84.9 ms and 83.3 ms after the two steps down.
+**Attack and release (`plotStepResponse.m`).** A 1 kHz tone in 0.5 s blocks at -40, -12, -40, -6, -40 dBFS, default settings (Attack 10 ms, Release 100 ms). Time until the output level has covered 63 % of its change in dB: 11.3 ms and 10.0 ms after the two steps up, 88.0 ms and 89.3 ms after the two steps down.
 
 ![Step response](docs/stepResponse.png)
 
