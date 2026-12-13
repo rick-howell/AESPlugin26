@@ -10,9 +10,14 @@ function plugin = playMue(audioFile, options)
 %   moved. playMue uses the low-latency driver (WASAPI) and the smallest
 %   buffer that plays without gaps on this computer.
 %
+%   playMue without a file name opens a window to choose the file. When
+%   that window is cancelled, a drum loop that comes with Audio Toolbox is
+%   played. On Windows, a double-click on "Play MUE.bat" in the project
+%   folder starts MATLAB and runs playMue this way.
+%
 %   Inputs:
 %     audioFile            path of an audio file (any format audioread
-%                          reads), mono or stereo
+%                          reads), mono or stereo; "" (default) asks
 %     options.BufferSizes  buffer sizes in samples to try, ascending
 %                          (default [256 512 1024 2048])
 %     options.TrialS       seconds each buffer size is tried (default 2)
@@ -42,7 +47,7 @@ function plugin = playMue(audioFile, options)
 %   See also MUE, mueview.openPanel, buildFastProcess, renderFile.
 
 arguments
-    audioFile (1,1) string
+    audioFile (1,1) string = ""
     options.BufferSizes (1,:) double {mustBeInteger, mustBePositive} = [256 512 1024 2048]
     options.TrialS (1,1) double {mustBePositive} = 2
     options.StopAfterS (1,1) double {mustBePositive} = Inf
@@ -52,6 +57,9 @@ end
 % MUE's files are in the folder above this script.
 addpath(fileparts(fileparts(mfilename('fullpath'))));
 
+if audioFile == ""
+    audioFile = chooseAudioFile();
+end
 fileInfo = audioinfo(audioFile);
 fs = fileInfo.SampleRate;
 
@@ -78,6 +86,19 @@ fprintf('Playing with a buffer of %d samples (%.1f ms). Close the panel to stop.
 %% Play
 reset(plugin);
 playFrames(audioFile, plugin, panel, fs, bufferSize, options.StopAfterS, options.Silent);
+end
+
+function audioFile = chooseAudioFile()
+%CHOOSEAUDIOFILE Asks the user for an audio file; a drum loop when the user cancels.
+exampleFile = "RockDrums-44p1-stereo-11secs.mp3";     % comes with Audio Toolbox
+[fileName, folder] = uigetfile( ...
+    {'*.wav;*.mp3;*.flac;*.aif;*.aiff;*.m4a;*.ogg', 'Audio files'}, ...
+    'Choose an audio file to play through MUE');
+if isequal(fileName, 0)
+    audioFile = exampleFile;
+else
+    audioFile = string(fullfile(folder, fileName));
+end
 end
 
 function gapSamples = playFrames(audioFile, plugin, panel, fs, bufferSize, durationS, isSilent)
@@ -108,7 +129,14 @@ while isvalid(panel) && frameIndex < numFrames
     if isSilent
         out = zeros(size(out));
     end
-    gapSamples = gapSamples + double(writer(out));
+    try
+        gapSamples = gapSamples + double(writer(out));
+    catch deviceError
+        error('playMue:soundDeviceBusy', ['The sound card did not accept the audio. ' ...
+            'Another program is probably using it in a way that locks it: close other ' ...
+            'MATLAB windows that play audio (Audio Test Bench, another playMue) and try ' ...
+            'again.\n\nThe sound driver reported:\n%s'], deviceError.message);
+    end
     drawnow limitrate       % lets the panel redraw and react to the mouse
 end
 end
