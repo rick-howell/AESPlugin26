@@ -24,6 +24,7 @@ classdef processFrameTest < matlab.unittest.TestCase
             controls.saturationOn = true;
             controls.tempComp = true;
             controls.autoGainOn = false;
+            controls.mlFloorOn = true;
             controls.outputGainDb = 0;
         end
 

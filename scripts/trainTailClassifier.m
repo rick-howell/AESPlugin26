@@ -88,6 +88,7 @@ randomSeed = 1;                         % seed of the script's own random stream
 numClips = 100;                         % clips; with 4 events each: 400 events
 trainingShare = 0.7;                    % share of the clips used for the fit
 controls.floorDb = -60;                 % dB; MUE's default Floor
+controls.mlFloorOn = true;              % the classifier's switch, as by default
 
 eventSettings.eventsPerClip = 4;        % dry events in one clip
 eventSettings.leadInS = 1;              % s; stretch without events at the start of a clip.

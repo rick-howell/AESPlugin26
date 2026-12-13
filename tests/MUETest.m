@@ -69,6 +69,35 @@ classdef MUETest < matlab.unittest.TestCase
             testCase.verifyEqual(actual, expected, 'AbsTol', 1e-12);
         end
 
+        function bypassGivesTheUnprocessedInput(testCase)
+            x = 0.2 * randn(1024, 2);
+            plugin = MUE;
+            plugin.Bypass = true;
+            testCase.verifyEqual(process(plugin, x), x);
+        end
+
+        function mlFloorSwitchChangesASoundThatFadesInBelowTheFloor(testCase)
+            % A tone that fades in below the Floor is where the classifier
+            % holds the Floor back, so the two switch positions must give
+            % different outputs; nominal parts and no drift, so that
+            % nothing else differs.
+            fs = 44100;
+            n = (0:fs - 1)';
+            fadeIn = 10.^((-90 + 25 * n / fs) / 20);       % -90 dBFS rising by 25 dB per second
+            x = fadeIn .* sin(2 * pi * 1000 * n / fs) * [1 1];
+            outputs = cell(1, 2);
+            for k = 1:2
+                plugin = MUE;
+                plugin.ComponentVariation = false;
+                plugin.TempComp = true;
+                plugin.MlFloor = (k == 1);
+                setSampleRate(plugin, fs);
+                reset(plugin);
+                outputs{k} = process(plugin, x);
+            end
+            testCase.verifyGreaterThan(max(abs(outputs{1}(:) - outputs{2}(:))), 1e-6);
+        end
+
         function resetClearsTheMemory(testCase)
             % After reset the same input must give the same output again
             % (with nominal parts and no temperature drift).

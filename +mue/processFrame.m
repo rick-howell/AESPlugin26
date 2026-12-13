@@ -17,7 +17,8 @@ function [out, state] = processFrame(in, sidechainIn, state, controls, component
 %                     upwardRatio, downwardRatio, attackMs, releaseMs, floorDb,
 %                     targetDb [numBands, 1], bandGainDb [numBands, 1],
 %                     mute [numBands, 1], sidechainOn [numBands, 1],
-%                     saturationOn, tempComp, autoGainOn, outputGainDb
+%                     saturationOn, tempComp, autoGainOn, mlFloorOn,
+%                     outputGainDb
 %     components    struct from mue.selectComponentSet
 %
 %   Outputs:

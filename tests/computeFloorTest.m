@@ -9,6 +9,7 @@ classdef computeFloorTest < matlab.unittest.TestCase
         function p = exampleParams()
             % Floor at -60 dB with the internal default values.
             controls.floorDb = -60;
+            controls.mlFloorOn = true;
             p = mue.makeFloorParams(controls, computeFloorTest.Fs);
         end
 

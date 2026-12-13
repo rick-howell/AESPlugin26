@@ -3,7 +3,8 @@ function p = makeFloorParams(controls, fs)
 %   p = mue.makeFloorParams(controls, fs)
 %
 %   Inputs:
-%     controls   struct of control values (see MUE.m, method getControls)
+%     controls   struct of control values (see MUE.m, method getControls);
+%                read here: floorDb (dB) and mlFloorOn (logical)
 %     fs         sample rate in Hz
 %
 %   Output:
@@ -24,6 +25,8 @@ p.releaseCoeff = 1 - exp(-1 / (internal.floorReleaseMs   * 1e-3 * fs));
 p.slopeCoeff   = 1 - exp(-1 / (internal.slopeSmoothingMs * 1e-3 * fs));
 p.fs = fs;
 
-p.classifierOn      = internal.tailClassifierOn;
+% The classifier acts when the team has enabled it (internal value) and
+% the user has left the ML Floor switch on.
+p.classifierOn      = internal.tailClassifierOn && controls.mlFloorOn;
 p.classifierWeights = internal.tailClassifierWeights;
 end

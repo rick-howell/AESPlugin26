@@ -121,13 +121,33 @@ classdef panelTest < matlab.unittest.TestCase
         end
 
         function boxSwitchAndSelectorSetTheirControls(testCase)
-            % Widget 9 of the main part is Temp Comp (off by default);
+            % Widget 10 of the main part is Temp Comp (off by default);
             % widget 6 of the advanced section is Xover Type.
-            press(testCase.Parts.mainWidgets{9}, [0 0], false);
+            press(testCase.Parts.mainWidgets{10}, [0 0], false);
             testCase.verifyTrue(testCase.Plugin.TempComp);
             typeBefore = testCase.Plugin.XoverType;
             press(testCase.Parts.advancedWidgets{6}, [0 0], false);
             testCase.verifyNotEqual(testCase.Plugin.XoverType, typeBefore);
+        end
+
+        function clickingABandNameSolosItAndASecondClickUndoesIt(testCase)
+            % The name of the mid band stands above its Threshold line
+            % (-24 dB), in the middle of the band (120 Hz to 2500 Hz).
+            graph = testCase.Parts.graph;
+            plugin = testCase.Plugin;
+            drawnow;
+            pressAt(graph, sqrt(120 * 2500), -19.5);
+            testCase.verifyEqual([plugin.LowMute, plugin.MidMute, plugin.HighMute], [true false true]);
+            pressAt(graph, sqrt(120 * 2500), -19.5);
+            testCase.verifyEqual([plugin.LowMute, plugin.MidMute, plugin.HighMute], [false false false]);
+        end
+
+        function bypassGivesTheUnprocessedInput(testCase)
+            % Widget 6 of the main part is the Bypass switch.
+            x = 0.2 * randn(1024, 2);
+            press(testCase.Parts.mainWidgets{6}, [0 0], false);
+            testCase.verifyTrue(testCase.Plugin.Bypass);
+            testCase.verifyEqual(process(testCase.Plugin, x), x);
         end
 
         function advancedButtonMakesTheWindowTaller(testCase)

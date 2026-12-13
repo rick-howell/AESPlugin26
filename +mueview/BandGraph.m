@@ -17,6 +17,9 @@ classdef BandGraph < handle
 %       comes within the minimum distance of the other crossover it pushes
 %       the other one along; it is never stopped by it.
 %     - drag the Floor line, up or down: moves the Floor
+%     - click the name of a band (Low, Mid, High): that band alone is
+%       heard (solo; the other two are muted). A second click on the same
+%       name brings all bands back.
 %
 %   Inputs of the constructor:
 %     figureHandle     figure that contains the graph
@@ -40,6 +43,7 @@ classdef BandGraph < handle
         FloorRangeDb = [-90 -20]        % dB
         ThresholdNames = ["LowThresholdDb", "MidThresholdDb", "HighThresholdDb"]   % band 1 = low
         BandNames = ["Low", "Mid", "High"]
+        MuteNames = ["LowMute", "MidMute", "HighMute"]
     end
 
     properties (SetAccess = private)
@@ -129,6 +133,11 @@ classdef BandGraph < handle
             % crossover line when one is close, else the Floor line when it
             % is close, else the Threshold of the band under the position.
             style = graph.Style;
+            clickedLabel = bandLabelAt(graph, mouseHz, mouseDb);
+            if clickedLabel > 0
+                toggleSolo(graph, clickedLabel);
+                return
+            end
             xoverHz = shownCrossovers(graph);
             [distanceOct, nearestXover] = min(abs(log2(mouseHz ./ xoverHz)));
             if distanceOct < style.grabWidthOct
@@ -143,6 +152,18 @@ classdef BandGraph < handle
                 graph.DragStartMouseDb = mouseDb;
                 graph.DragStartValueDb = graph.Plugin.(graph.ThresholdNames(graph.DragIndex));
             end
+        end
+
+        function toggleSolo(graph, band)
+            % Mutes the other bands so that this band alone is heard; when
+            % it already is the only band heard, all bands come back.
+            muted = isMuted(graph);
+            others = setdiff(1:numel(muted), band);
+            isSoloed = ~muted(band) && all(muted(others));
+            for b = 1:numel(muted)
+                graph.Plugin.(graph.MuteNames(b)) = ~isSoloed && b ~= band;
+            end
+            refresh(graph);
         end
 
         function dragTo(graph, mouseHz, mouseDb)
@@ -241,6 +262,40 @@ classdef BandGraph < handle
                 'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom');
         end
 
+        function muted = isMuted(graph)
+            % Mute state of every band, size [1, numBands].
+            muted = false(1, numel(graph.MuteNames));
+            for b = 1:numel(muted)
+                muted(b) = graph.Plugin.(graph.MuteNames(b));
+            end
+        end
+
+        function band = bandLabelAt(graph, mouseHz, mouseDb)
+            % Number of the band whose name label contains the position, or 0.
+            band = 0;
+            for b = 1:numel(graph.Graphics.bandLabel)
+                extent = graph.Graphics.bandLabel(b).Extent;    % [left, bottom, width, height]
+                if mouseHz >= extent(1) && mouseHz <= extent(1) + extent(3) && ...
+                        mouseDb >= extent(2) && mouseDb <= extent(2) + extent(4)
+                    band = b;
+                    return
+                end
+            end
+        end
+
+        function note = soloNote(graph, band)
+            % Text after a band's name: "solo" when it alone is heard,
+            % "muted" when it is muted, else nothing.
+            muted = isMuted(graph);
+            if muted(band)
+                note = "  (muted)";
+            elseif all(muted(setdiff(1:numel(muted), band)))
+                note = "  (solo)";
+            else
+                note = "";
+            end
+        end
+
         function drawBand(graph, band, edgesHz, inputLevelDb, outputLevelDb)
             % Moves the drawn objects of one band to its present values.
             %   edgesHz         [lower, upper] edge of the band in Hz
@@ -261,7 +316,8 @@ classdef BandGraph < handle
             set(g.inputLine(band), 'XData', edgesHz, 'YData', [shownInputDb shownInputDb]);
             set(g.thresholdLine(band), 'XData', edgesHz, 'YData', [thresholdDb thresholdDb]);
             set(g.bandLabel(band), 'Position', [centerHz, thresholdDb + style.labelOffsetDb], ...
-                'String', sprintf('%s  %.1f dB', graph.BandNames(band), thresholdDb));
+                'String', sprintf('%s  %.1f dB%s', graph.BandNames(band), thresholdDb, ...
+                soloNote(graph, band)));
         end
 
         function drawCrossover(graph, index, xoverHz)

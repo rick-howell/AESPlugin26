@@ -5,14 +5,15 @@ function [figureHandle, parts] = openPanel(plugin)
 %   the plug-in. Every control on it sets the plug-in directly.
 %
 %   The panel from top to bottom:
+%     - the title row, with the Bypass switch in the upper right
 %     - the band graph: spectrum, bands, Thresholds, Floor and crossovers,
-%       all moved with the mouse on the graph (mueview.BandGraph). These
-%       controls have no knob on the panel.
+%       all moved with the mouse on the graph (mueview.BandGraph); a click
+%       on a band's name solos it. These controls have no knob on the panel.
 %     - the main knobs: Upward, Downward, Attack, Release, Output
 %     - the analog strip: Saturation, Part Variation, L/R Mismatch, Temp Comp
 %     - the Advanced button, which shows or hides the advanced section:
 %       Gain per band, crossover resonances, Xover Type, Weighting,
-%       Auto Gain and Mute per band
+%       Auto Gain, Mute per band and ML Floor
 %
 %   Input:
 %     plugin         MUE object
@@ -160,6 +161,7 @@ layout.mainHeight     = 624;    % height without the advanced section
 layout.advancedHeight = 872;    % height with it
 layout.margin         = 16;
 layout.titleY         = 32;
+layout.bypassX        = 436;    % left edge of the Bypass switch, upper right
 layout.graph          = [64 70 452 250];      % [left, top, width, height]
 layout.hintY          = 356;
 layout.knobX          = 66 + 102 * (0:4);     % centers of the five knob columns
@@ -202,12 +204,12 @@ function drawFace(canvas, style, layout)
 text(canvas, layout.margin + 8, layout.titleY, 'MUE', 'Color', style.inkColor, ...
     'FontName', style.fontName, 'FontSize', style.titleFontSize, 'FontWeight', 'bold', ...
     'VerticalAlignment', 'middle', 'HitTest', 'off');
-text(canvas, layout.width - layout.margin - 8, layout.titleY, ...
+text(canvas, layout.bypassX - 16, layout.titleY, ...
     'MULTIBAND UP / DOWN FEEDBACK COMPRESSOR', 'Color', style.dimInkColor, ...
     'FontName', style.fontName, 'FontSize', style.labelFontSize, 'FontWeight', 'bold', ...
     'HorizontalAlignment', 'right', 'VerticalAlignment', 'middle', 'HitTest', 'off');
 text(canvas, layout.width / 2, layout.hintY, ...
-    'drag in a band: threshold   -   drag a line: crossover (pushes the other)   -   dashed: floor', ...
+    'drag in a band: threshold  -  click a band''s name: solo  -  drag a line: crossover  -  dashed: floor', ...
     'Color', style.dimInkColor, 'FontName', style.fontName, ...
     'FontSize', style.labelFontSize - 1, 'HorizontalAlignment', 'center', 'HitTest', 'off');
 
@@ -275,6 +277,10 @@ specs = { ...
     knobSpec("ReleaseMs",     "Release",  "ms", [0.1 2000], "log", [x(4) y], r), ...
     knobSpec("OutputGainDb",  "Output",   "dB", [-24 24],  "lin", [x(5) y], r)};
 
+specs{end + 1} = struct('kind', "switch", 'property', "Bypass", 'label', "Bypass", ...
+    'corner', [layout.bypassX, layout.titleY - style.boxSize / 2], 'width', 92, ...
+    'inkColor', style.inkColor, 'litColor', style.accentColor, 'offColor', style.boxOffColor);
+
 names = ["Saturation", "ComponentVariation", "LRMismatch", "TempComp"];
 labels = ["Saturation", "Part Variation", "L/R Mismatch", "Temp Comp"];
 for k = 1:numel(names)
@@ -307,9 +313,10 @@ specs = { ...
         'names', ["K-weighted", "flat RMS"], ...
         'position', [204 layout.selectorY 130 layout.selectorHeight])};
 
-names = ["AutoGain", "LowMute", "MidMute", "HighMute"];
-labels = ["Auto Gain", "Low Mute", "Mid Mute", "High Mute"];
-corners = [372 layout.selectorY + 5; 34 layout.muteY; 160 layout.muteY; 286 layout.muteY];
+names = ["AutoGain", "LowMute", "MidMute", "HighMute", "MlFloor"];
+labels = ["Auto Gain", "Low Mute", "Mid Mute", "High Mute", "ML Floor"];
+corners = [372 layout.selectorY + 5; 34 layout.muteY; 160 layout.muteY; 286 layout.muteY; ...
+    412 layout.muteY];
 for k = 1:numel(names)
     specs{end + 1} = struct('kind', "switch", 'property', names(k), 'label', labels(k), ...
         'corner', corners(k, :), 'width', 112, 'inkColor', style.inkColor, ...

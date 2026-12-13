@@ -44,7 +44,7 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 | `tests/` | One `matlab.unittest` class per function group. |
 | `WRITEUP.md` | Draft of the document for the judges: what is new, the reason for each decision, measured results, limits. One part per team member. |
 | `VALIDATION.md` | Who checks which of the 26 controls, how to hear the plug-in, tables for the results, facts about the submission and the interface. |
-| `scripts/` | `checkAll.m` (full check), `plotStepResponse.m`, `plotStaticCurve.m`, `plotBandSum.m`, `plotUnitSpread.m`, `renderFile.m` (process an audio file), `buildPlugin.m`, `trainTailClassifier.m` (fits the classifier weights), `checkControls.m` (measures for each of the 26 controls whether the output changes as its name says). Not needed by the plug-in. |
+| `scripts/` | `playMue.m` (listen in MATLAB with a short delay), `buildFastProcess.m` (compiles the audio math for MATLAB), `checkAll.m` (full check), `plotStepResponse.m`, `plotStaticCurve.m`, `plotBandSum.m`, `plotUnitSpread.m`, `renderFile.m` (process an audio file), `buildPlugin.m`, `trainTailClassifier.m` (fits the classifier weights), `checkControls.m` (measures for each of the 26 controls whether the output changes as its name says). Not needed by the plug-in. |
 
 ## Rules
 
@@ -80,8 +80,10 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 | `TempComp` | Temp Comp | Off, On (Off = the temperature drifts; On = no drift) | Off |
 | `AutoGain` | Auto Gain | Off, On | Off |
 | `OutputGainDb` | Output | -24 to +24 dB | 0 |
+| `MlFloor` | ML Floor | Off, On (On = the classifier F25 acts on the Floor) | On |
+| `Bypass` | Bypass | Off, On (On = output is the unprocessed input) | Off |
 
-Two windows show the controls. In MATLAB, `visualize(plugin)` opens MUE's panel (`+mueview/openPanel.m`): band graph on which Thresholds, Floor and crossovers are dragged, main knobs, analog strip, Advanced section. A generated plug-in shows a 5-column grid defined at the end of `PluginInterface` in `MUE.m` (even rows hold controls, odd rows their names; on/off controls are checkboxes); `parameterTuner(MUE)` shows that grid without a DAW. The panel repeats the ranges of the controls it moves (`mueview.BandGraph`, `openPanel.m`): change them together with `MUE.m`.
+Two windows show the controls. In MATLAB, `visualize(plugin)` opens MUE's panel (`+mueview/openPanel.m`): band graph on which Thresholds, Floor and crossovers are dragged, main knobs, analog strip, Advanced section. A generated plug-in shows a 5-column grid defined at the end of `PluginInterface` in `MUE.m` (even rows hold controls, odd rows their names; rows grouped as main, advanced, analog; on/off controls are checkboxes); `parameterTuner(MUE)` shows that grid without a DAW. The panel repeats the ranges of the controls it moves (`mueview.BandGraph`, `openPanel.m`): change them together with `MUE.m`.
 
 Stereo in, stereo out, no added latency. Sample rates: every rate `validateAudioPlugin` tests (8 kHz to 192 kHz). Defaults are temporary until the listening tests.
 
