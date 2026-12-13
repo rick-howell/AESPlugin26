@@ -161,7 +161,9 @@ cfg.smallestAmplitude = 1e-12;  % linear amplitude; a tone that is absent gets a
 % --- Test tones --------------------------------------------------------------------
 cfg.midToneHz = 1000;           % Hz; tone inside the mid band. At 1 kHz the
                                 % K-weighted level equals the RMS level.
-cfg.belowThresholdDb = 20;         % dB; distance below Threshold of the tone for UpwardRatio
+cfg.belowThresholdDb = 10;         % dB; distance below Threshold of the tone for UpwardRatio.
+                                   % At ratio 4 the loop then needs 7.5 dB of boost,
+                                   % inside the largest boost (maxBoostDb = 12 dB)
 cfg.aboveThresholdDb = 12;         % dB; distance above Threshold of the tone for DownwardRatio
 cfg.bandToneHz = [40 500 8000]; % Hz; one tone inside each band (low, mid, high)
 cfg.bandToneLevelDb = -38;      % dBFS; level of each of the three tones: 14 dB

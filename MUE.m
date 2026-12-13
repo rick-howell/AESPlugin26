@@ -85,8 +85,8 @@ classdef MUE < audioPlugin
 
         % --- Gain loop, all bands ------------------------------------------
         Weighting = MueWeighting.KWeighted         % detector weighting
-        UpwardRatio = 2         % :1 below Threshold (whole numbers)
-        DownwardRatio = 4       % :1 above Threshold (whole numbers)
+        UpwardRatio = 3         % :1 below Threshold (whole numbers)
+        DownwardRatio = 5       % :1 above Threshold (whole numbers)
         AttackMs = 10           % ms; time constant while the level rises
         ReleaseMs = 100         % ms; time constant while the level falls
         FloorDb = -60           % dB; band input level below which the boost
