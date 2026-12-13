@@ -64,7 +64,7 @@ MUE is a three-band compressor. Each band is one feedback gain-control loop that
 - Tones below about 100 Hz are averaged over less than one period, so the measured level ripples there.
 - The saturation is a plain tanh curve without oversampling, so it can alias when driven hard.
 - A feedback loop cannot look ahead.
-- With all three bands on, a band also raises the quiet part of a tone that the crossover sends to it from the neighbouring band: a 1 kHz tone at -12 dBFS comes out 1.7 dB higher than with the mid band alone.
+- With all three bands on, a band also raises the quiet part of a tone that the crossover sends to it from the neighbouring band, so a loud sound near a crossover gets less downward compression than the Downward knob says. A 1 kHz tone at -12 dBFS comes out 5.2 dB higher than with the mid band alone with the default state variable crossover (12 dB per octave), and 2.3 dB higher with Linkwitz-Riley (24 dB per octave). The team kept it: the state variable crossover was chosen on purpose to emulate analog imperfection, and Linkwitz-Riley is there for tighter control of loud sounds.
 
 ## How the team worked
 
