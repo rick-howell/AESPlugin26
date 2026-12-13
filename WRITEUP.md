@@ -8,7 +8,7 @@ MUE is a three-band compressor. Each band is one feedback gain-control loop that
 
 ## What is new
 
-1. **One feedback loop for both directions.** The detector reads the output of the band's own gain element, as in analog compressors, and one gain law covers upward and downward compression. In a feedback compressor the time constant is scaled by the compression ratio (Abel and Berners, AES Convention 115, paper 5914). MUE divides its smoothing coefficients by 1 + loop gain, so the measured times match the knobs: 12.4 ms at Attack 10 ms, 82.9 ms at Release 100 ms.
+1. **One feedback loop for both directions.** The detector reads the output of the band's own gain element, as in analog compressors, and one gain law covers upward and downward compression. In a feedback compressor the time constant is scaled by the compression ratio (Abel and Berners, AES Convention 115, paper 5914). MUE divides its smoothing coefficients by 1 + loop gain, so the measured times match the knobs: 12.1 ms at Attack 10 ms, 84.9 ms at Release 100 ms.
 2. **A Floor that separates tails from new notes.** Upward compression raises reverb tails and hiss together with the music. Below the Floor level MUE removes the boost and expands downward. A logistic-regression classifier (inputs: depth below Floor, slope of the level) holds the Floor back while a band's level rises, so the start of a quiet note is not cut. On synthesized test clips it separates the two cases with 90.1 % accuracy, against 50 % for the plain Floor rule.
 3. **Analog character as a distribution of parts.** Each instance draws deviations for its resistors, capacitors and transistor pairs (Monte Carlo sampling; this is not machine learning). They shift each band's Threshold, loop gain, attack, release and crossover frequencies, separately for left and right, with an optional slow temperature drift. Standard deviations over 100 instances: Threshold 0.22 dB, loop gain 0.5 %, attack time 1.6 %, crossover frequency 1.2 %. Six instances of the built VST3, loaded in one host, gave six different outputs.
 4. **A loudness-weighted detector.** The level is measured with K-weighting, the weighting of LUFS (ITU-R BS.1770), so the gain follows perceived level. Plain RMS is the second choice.
@@ -27,11 +27,13 @@ MUE is a three-band compressor. Each band is one feedback gain-control loop that
 
 - One loop per band and channel, with the band's Threshold as reference. Both channels of a band use the same detected level (stereo link 100 %), so the stereo image stays in place.
 - Detector in two stages: a mean-square average of at most 5 ms, then attack and release smoothing of the level in dB (Giannoulis, Massberg and Reiss, JAES 2012, prefer smoothing in the log domain). A unit test checks that level steps of 2 dB and of 20 dB both settle in about the set time.
-- Ratios are whole numbers: Upward 1 to 10, Downward 1 to 20. 20:1 is close to limiting; Upward stops lower because upward gain raises noise.
+- Ratios are whole numbers: Upward 1 to 10, Downward 1 to 20. 20:1 is close to limiting; Upward stops lower because upward gain raises noise. Defaults Upward 3 and Downward 5, chosen by listening on a drum bus.
+- Largest boost 12 dB. In a feedback loop the boost that a quiet passage built up is still in place when the next note arrives, and it lasts until the loop has pulled it back, about the Attack time. So the note start jumps out by about the largest boost: 13.7 dB with the first value of 18 dB, 11.9 dB with 12 dB (1 kHz tone, -54 to -18 dBFS). With 18 dB the hits of a drum bus sounded too "poppy"; other Attack and Threshold values did not help, because the jump follows the boost, not the times. 12 dB sounded right. The price is less lift for very quiet material (at most about 11 dB). A feedback loop cannot look ahead, so the jump cannot be removed completely without a separate fast path.
 - Attack and Release are continuous values in ms. Release goes down to 0.1 ms.
-- Knee: the corner at Threshold covers 6 dB of input level at every ratio. A feedback detector reads the output, and near Threshold one dB of output stands for R dB of input, so each side of the corner is made narrower by its own ratio in the detected level. A first version had the 6 dB in output level; at Downward 20 it then reached 60 dB of input, and the loop acted like about 12:1 (the output rose 1.03 dB while a 1 kHz tone rose from -12 to 0 dBFS). Now it rises 0.60 dB, which is 20:1. The corners at the limits of the gain element (18 dB boost, 36 dB cut) are 6 dB wide. No knee knob, as in OTT.
+- Knee: the corner at Threshold covers 6 dB of input level at every ratio. A feedback detector reads the output, and near Threshold one dB of output stands for R dB of input, so each side of the corner is made narrower by its own ratio in the detected level. A first version had the 6 dB in output level; at Downward 20 it then reached 60 dB of input, and the loop acted like about 12:1 (the output rose 1.03 dB while a 1 kHz tone rose from -12 to 0 dBFS). Now it rises 0.60 dB, which is 20:1. The corners at the limits of the gain element (12 dB boost, 36 dB cut) are 6 dB wide. No knee knob, as in OTT.
 - Depth is fixed at 100 % inside the code. The team considered a Depth knob because OTT has one, and left it out so that it does not distract from the main controls.
-- Open: default ratios, times and Thresholds after listening on electronic material; comparison with OTT on the same material.
+- Compared with OTT on drums, bass and a synth line (built VST3 in a DAW): MUE performs very similarly, as a multiband compander that shapes the frequency content; the expansion Floor is an improvement over OTT, and with the 12 dB largest boost the note starts no longer pop. A 15 dB boost for more "oomph" was measured and not taken: its note-start jump (13.1 dB) is close to that of 18 dB (13.7 dB).
+- Open: full mixes. Not listened to: Attack or Release below 1 ms on bass, K-weighted against flat RMS.
 
 ## Part C: Floor, classifier, levels and output (owner: Sam)
 
@@ -45,7 +47,7 @@ MUE is a three-band compressor. Each band is one feedback gain-control loop that
 
 | Measurement (script) | Result |
 |---|---|
-| Attack 10 ms, Release 100 ms, 1 kHz blocks (`plotStepResponse`) | 12.4 and 11.8 ms after steps up, 82.9 and 83.5 ms after steps down |
+| Attack 10 ms, Release 100 ms, 1 kHz blocks (`plotStepResponse`) | 12.1 and 10.9 ms after steps up, 84.9 and 83.3 ms after steps down |
 | Sum of the bands, Linkwitz-Riley (`plotBandSum`) | within 0.00000001 dB of the input |
 | Spread over 100 instances (`plotUnitSpread`) | Threshold 0.22 dB, loop gain 0.5 %, attack time 1.6 %, crossover frequency 1.2 % |
 | Classifier on test clips (`trainTailClassifier`) | 90.1 %, against 50.0 % for the plain Floor |
@@ -55,7 +57,7 @@ MUE is a three-band compressor. Each band is one feedback gain-control loop that
 
 ## Limits
 
-- The default values are not yet tuned by listening.
+- The default ratios and the largest boost were chosen by listening on drums, bass and a synth line, against OTT; the other defaults are not yet tuned by listening.
 - The classifier's accuracy is for synthesized clips, not for recordings. A quiet note that is held steady below Floor is treated like hiss 0.1 to 0.2 s after its start.
 - Tones below about 100 Hz are averaged over less than one period, so the measured level ripples there.
 - The saturation is a plain tanh curve without oversampling, so it can alias when driven hard.
