@@ -68,7 +68,7 @@ The picture shows the grid of the generated plug-in as it was on December 12. Si
 
 All numbers are printed by the scripts in `scripts/` on MATLAB R2026a, with part variation off so that they repeat.
 
-**Attack and release (`plotStepResponse.m`).** A 1 kHz tone in 0.5 s blocks at -40, -12, -40, -6, -40 dBFS, default settings (Attack 10 ms, Release 100 ms). Time until the output level has covered 63 % of its change in dB: 12.4 ms and 11.8 ms after the two steps up, 82.9 ms and 83.5 ms after the two steps down.
+**Attack and release (`plotStepResponse.m`).** A 1 kHz tone in 0.5 s blocks at -40, -12, -40, -6, -40 dBFS, default settings (Attack 10 ms, Release 100 ms). Time until the output level has covered 63 % of its change in dB: 12.1 ms and 10.9 ms after the two steps up, 84.9 ms and 83.3 ms after the two steps down.
 
 ![Step response](docs/stepResponse.png)
 

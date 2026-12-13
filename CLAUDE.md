@@ -66,8 +66,8 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 | `LowXoverHz`, `HighXoverHz` | Low Xover, High Xover | 20 to 20000 Hz, log (a knob turned into the other pushes it; at least 1 Bark apart) | 120, 2500 |
 | `XoverP1`, `XoverP2` | P1 Res (SVF), P2 Res (SVF) | Q 0.5 to 4, log (state variable type only) | 0.5 |
 | `Weighting` | Weighting | KWeighted, FlatRMS | KWeighted |
-| `UpwardRatio` | Upward | 1 to 10, whole numbers | 2 |
-| `DownwardRatio` | Downward | 1 to 20, whole numbers | 4 |
+| `UpwardRatio` | Upward | 1 to 10, whole numbers | 3 |
+| `DownwardRatio` | Downward | 1 to 20, whole numbers | 5 |
 | `AttackMs` | Attack | 0.1 to 200 ms, log | 10 |
 | `ReleaseMs` | Release | 0.1 to 2000 ms, log | 100 |
 | `FloorDb` | Floor | -90 to -20 dB | -60 |
