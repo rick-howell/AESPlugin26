@@ -5,7 +5,8 @@
 //   drag a crossover line or peg  the crossover follows the mouse; when it meets the other
 //                                 one it pushes it along (never closer than 1 Bark)
 //   drag the dashed line          the Floor
-//   click a band's name           solo: the other bands are muted; again: all bands back
+//   click a band                  solo: only that band is heard, whatever the Mute switches
+//                                 say; a click on the soloed band ends the solo
 //
 // It repeats +mueview/BandGraph.m of the MATLAB project.
 #pragma once

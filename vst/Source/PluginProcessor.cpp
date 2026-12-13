@@ -143,12 +143,19 @@ bool MueAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) cons
 
 void MueAudioProcessor::sendChangedParametersToEngine()
 {
+    constexpr int firstMuteParameter = 17;      // LowMute in engineParameterIds; Mid and High follow
     for (size_t i = 0; i < engineParameters.size(); ++i)
     {
         auto* parameter = engineParameters[i];
         // The value in the parameter's own unit: Hz, dB, ms; 0 or 1 for a switch; the index
         // of the choice for a dropdown. This is what the engine expects.
-        const double value = (double) parameter->convertFrom0to1 (parameter->getValue());
+        double value = (double) parameter->convertFrom0to1 (parameter->getValue());
+        // With a band soloed, the engine's three Mute values come from the solo: the soloed
+        // band is heard and the two others are muted, whatever the Mute switches say.
+        const int solo = soloBand.load();
+        const int band = (int) i - firstMuteParameter;
+        if (solo >= 0 && band >= 0 && band < numBands)
+            value = (band == solo) ? 0.0 : 1.0;
         if (value != sentValues[i])
         {
             onParamChangeCImpl (&engineStack, (int) i, value);

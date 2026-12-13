@@ -145,7 +145,7 @@ void MueAudioProcessorEditor::paint (juce::Graphics& g)
     g.drawText ("MULTIBAND UTILITY ENGINE", 120, layout::titleY - 10, layout::bypassX - 16 - 120, 20,
                 juce::Justification::centredRight);
     g.setFont (style::labelFont (10.5f));
-    g.drawText ("drag in a band: threshold  -  click a band's name: solo  -  drag a line: crossover  -  dashed: floor",
+    g.drawText ("drag in a band: threshold  -  click a band: solo  -  drag a line: crossover  -  dashed: floor",
                 0, layout::hintY - 8, layout::width, 16, juce::Justification::centred);
 
     // Analog strip: rust-brown plate with brass lettering and a rivet in each corner.

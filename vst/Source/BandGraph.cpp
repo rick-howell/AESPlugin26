@@ -146,29 +146,23 @@ bool BandGraph::isMuted (int band) const
     return mutes[(size_t) band]->getValue() >= 0.5f;
 }
 
-// Text after a band's name: "solo" when it alone is heard, "muted" when it is muted.
+// Text after a band's name: "solo" when it is soloed, "muted" when its Mute switch is on
+// and no band is soloed.
 juce::String BandGraph::soloNote (int band) const
 {
-    if (isMuted (band))
+    const int solo = processor.getSoloBand();
+    if (solo == band)
+        return "  (solo)";
+    if (solo < 0 && isMuted (band))
         return "  (muted)";
-    for (int other = 0; other < 3; ++other)
-        if (other != band && ! isMuted (other))
-            return {};
-    return "  (solo)";
+    return {};
 }
 
-// Mutes the other bands so that this band alone is heard; when it already is the only band
-// heard, all bands come back.
+// Solos this band, so that it alone is heard; a click on the band that is already soloed
+// ends the solo. The Mute switches are left as they are (see MueAudioProcessor::setSoloBand).
 void BandGraph::toggleSolo (int band)
 {
-    const bool isSoloed = soloNote (band) == "  (solo)";
-    for (int b = 0; b < 3; ++b)
-    {
-        auto* mute = mutes[(size_t) b];
-        mute->beginChangeGesture();
-        mute->setValueNotifyingHost ((! isSoloed && b != band) ? 1.0f : 0.0f);
-        mute->endChangeGesture();
-    }
+    processor.setSoloBand (processor.getSoloBand() == band ? -1 : band);
     repaint();
 }
 
@@ -281,8 +275,13 @@ void BandGraph::mouseDrag (const juce::MouseEvent& event)
     repaint();
 }
 
-void BandGraph::mouseUp (const juce::MouseEvent&)
+void BandGraph::mouseUp (const juce::MouseEvent& event)
 {
+    // A press inside a band that was released without moving is a click: it solos the band.
+    const bool wasClick = ! event.mouseWasDraggedSinceMouseDown();
+    if (dragKind == DragKind::threshold && wasClick)
+        toggleSolo (dragIndex);
+
     switch (dragKind)
     {
         case DragKind::crossover:
@@ -382,6 +381,14 @@ void BandGraph::paintBand (juce::Graphics& g, int band, double lowHz, double hig
     g.fillRect (juce::Rectangle<float>::leftTopRightBottom (left, plot.getY(), right, plot.getBottom()));
     g.setColour (style::graphBack.interpolatedWith (colour, style::levelTint));
     g.fillRect (juce::Rectangle<float>::leftTopRightBottom (left, yOfDb (juce::jmin (0.0, outputDb)), right, plot.getBottom()));
+
+    // While another band is soloed, this band is not heard: it is drawn darker.
+    const int solo = processor.getSoloBand();
+    if (solo >= 0 && solo != band)
+    {
+        g.setColour (style::graphBack.withAlpha (0.65f));
+        g.fillRect (juce::Rectangle<float>::leftTopRightBottom (left, plot.getY(), right, plot.getBottom()));
+    }
 
     g.setColour (colour);
     const float dots[] = { 2.0f, 4.0f };

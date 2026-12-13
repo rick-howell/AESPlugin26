@@ -62,6 +62,12 @@ public:
     void copyRecentInput (std::vector<float>& destination) const;
     double getCurrentSampleRate() const             { return currentSampleRate.load(); }
 
+    // Solo: the one band that is heard (0 = low, 1 = mid, 2 = high), or -1 for no solo.
+    // While a band is soloed the three Mute switches are not used; they act again, as they
+    // were set, when the solo ends. Solo is a state of the window, not a saved parameter.
+    int getSoloBand() const                         { return soloBand.load(); }
+    void setSoloBand (int band)                     { soloBand.store (band); }
+
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     void sendChangedParametersToEngine();
@@ -87,6 +93,7 @@ private:
     std::array<std::atomic<float>, displayBufferSamples> recentInput;
     std::atomic<int> recentInputWritePosition { 0 };
     std::atomic<double> currentSampleRate { 44100.0 };
+    std::atomic<int> soloBand { -1 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MueAudioProcessor)
 };
