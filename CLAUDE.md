@@ -42,6 +42,8 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 | `+config/internalValues.m` | Every fixed design value that is not a control. |
 | `+config/componentSpread.m` | Part tolerances. |
 | `tests/` | One `matlab.unittest` class per function group. |
+| `submission/` | The five `.m` files sent to the hackathon form (December 13, 2026): the same plug-in with every function inside `MUE.m`. Not edited by hand. |
+| `vst/` | MUE as a VST3, AU and standalone plug-in built with JUCE: the C++ that MATLAB Coder generates (`Engine/`) and a hand-written window (`Source/`). See `vst/README.md`. Not part of the hackathon entry. |
 | `WRITEUP.md` | Draft of the document for the judges: what is new, the reason for each decision, measured results, limits. One part per team member. |
 | `VALIDATION.md` | Who checks which of the 26 controls, how to hear the plug-in, tables for the results, facts about the submission and the interface. |
 | `scripts/` | `playMue.m` (listen in MATLAB with a short delay), `buildFastProcess.m` (compiles the audio math for MATLAB), `checkAll.m` (full check), `plotStepResponse.m`, `plotStaticCurve.m`, `plotBandSum.m`, `plotUnitSpread.m`, `renderFile.m` (process an audio file), `buildPlugin.m`, `trainTailClassifier.m` (fits the classifier weights), `checkControls.m` (measures for each of the 26 controls whether the output changes as its name says). Not needed by the plug-in. |
