@@ -1,5 +1,6 @@
 classdef MUE < audioPlugin
-%MUE Multiband upward/downward feedback compressor with a floor and modeled analog parts.
+%MUE Multiband Utility Engine: a multiband upward/downward feedback compressor
+%   with a floor and modeled analog parts.
 %
 %   WHAT THIS PLUG-IN DOES
 %   MUE splits the signal into three bands with tunable crossover
