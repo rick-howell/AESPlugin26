@@ -248,22 +248,16 @@ classdef MUE < audioPlugin
     methods (Static, Access = private)
         function seed = makeSeed()
             % A different whole number (1 .. 2147483646) each time a plug-in
-            % instance is created, taken from the clock, so that every
-            % instance is a different unit.
-            if coder.target('MATLAB')
-                % In MATLAB: microseconds of the clock, so that two objects
-                % created one right after the other get different seeds
-                % (with milliseconds, about half of such pairs were the
-                % same unit). MATLAB's global random state is left alone.
-                seed = 1 + mod(floor(posixtime(datetime('now')) * 1e6), 2147483646);
-            else
-                % In the generated plug-in: the plug-in's own copy of the
-                % random generator, seeded from the clock. rng('shuffle')
-                % returns only after its clock value has changed, so
-                % instances created one after another get different seeds.
-                rng('shuffle');
-                seed = 1 + floor(rand * 2147483645);
-            end
+            % instance is created, so that every instance is a different
+            % unit: the microseconds of the clock. Two instances created
+            % one right after the other are more than a microsecond apart.
+            % The same line runs in MATLAB and in the generated plug-in,
+            % and it leaves MATLAB's random generator alone.
+            % rng('shuffle') is not used here: in the generated plug-in it
+            % waits for the clock to advance, which made each new instance
+            % take about 1.9 s to load in a host instead of about 0.24 s.
+            microseconds = floor(posixtime(datetime('now')) * 1e6);
+            seed = 1 + mod(microseconds, 2147483646);
         end
     end
 end

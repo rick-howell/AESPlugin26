@@ -36,6 +36,9 @@ Questions that only listening can answer:
 - Saturation: with the ceiling at 0 dBFS each of the two tanh stages (band, then sum) lowers a peak at -6 dBFS by 0.7 dB and a peak at -20 dBFS by 0.03 dB; a sine with a 0 dBFS peak passes both stages and comes out with a peak of -3.9 dBFS. So the saturation acts only near full scale and is strong there. Is 0 dBFS the right value for `saturationCeilingDb`, and is On the right default?
 - Part Variation: the spread is small (Target 0.22 dB, crossover frequency 1.2 %). Can it be heard, and should the tolerance classes in `+config/componentSpread.m` follow datasheet values (F27)?
 
+Found by the measurements and changed on December 12:
+- **Time to open an instance.** The built plug-in took up to 1 s to open each instance, because `rng('shuffle')` in generated code waits for the clock to advance. The seed now comes from the clock in microseconds. Apple's `auval` reports 3.7 ms and 0.1 ms to open the Audio Unit (before: 587 ms and 1000 ms), and six instances of the built VST3 in one host still give six different outputs (levels of a 1 kHz tone within 0.3 dB of each other).
+
 | Control | Default | Measured | Heard | Proposed change |
 |---|---|---|---|---|
 | Xover Type | LinkwitzRiley24 | sum of the bands within 0.000 dB of the input for both types; band slope 24.1 and 11.7 dB per octave | | |
