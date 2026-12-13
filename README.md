@@ -60,7 +60,7 @@ The picture shows the grid of the generated plug-in as it was on December 12. Si
 
 `plugin = MUE; visualize(plugin)`, or the visualization button of Audio Test Bench, opens MUE's own window. The graph shows the spectrum of the input, the three bands, each band's Threshold and level, the Floor and the two crossovers: drag inside a band to move its Threshold, drag the dashed line to move the Floor, and drag a crossover line to move it; a crossover that meets the other one pushes it along. Below the graph are the main knobs (grab anywhere on a knob and move up or down; double-click for the default), the switches of the analog model, and the Advanced button for the remaining controls. The panel is a MATLAB figure; a generated VST or Audio Unit shows the control grid instead, in the same order.
 
-For smooth audio inside MATLAB, run `addpath scripts; buildFastProcess` once (MATLAB Coder and a C compiler): it compiles the audio math, which the .m code runs only at about real-time speed. The sound is the same; a generated plug-in does not need it.
+`addpath scripts; playMue("song.wav")` plays a file through MUE with the panel and a short delay between a control and the ear. For smooth audio inside MATLAB, run `addpath scripts; buildFastProcess` once (MATLAB Coder and a C compiler): it compiles the audio math, which the .m code runs only at about real-time speed. The sound is the same; a generated plug-in does not need it.
 
 ## Where things are
 

@@ -62,13 +62,17 @@ style.levelTint        = 0.34;      % share of the band colour in the filled lev
 style.levelLimitsDb    = [-96 0];   % dBFS; range of the level axis
 style.spectrumHz       = logspace(log10(20), log10(20000), 120);   % Hz; points of the spectrum line
 style.spectrumWidthOct = 1/3;       % octaves; width of the band around each point
+style.spectrumSamples  = 4096;      % samples; the spectrum is taken from this many of the
+                                    % most recent input samples (93 ms at 44.1 kHz). Fewer
+                                    % samples follow the music faster; more samples draw
+                                    % the lowest frequencies more exactly.
 style.grabWidthOct     = 0.15;      % octaves; a click this close to a crossover line grabs it
 style.grabHeightDb     = 1.5;       % dB; a click this close to the Floor line grabs it
 style.labelOffsetDb    = 2.5;       % dB; distance of a label above its line
 
 % --- Timing -----------------------------------------------------------------
-style.refreshPeriodS   = 0.1;       % s; time between two redraws. Longer than a film
-                                    % frame on purpose: MUE's audio math runs in MATLAB
-                                    % at about real-time speed, and every redraw takes
-                                    % time away from it.
+style.refreshPeriodS   = 0.05;      % s; time between two redraws. A redraw takes about
+                                    % 12 ms, so this uses about a quarter of the time;
+                                    % with the compiled audio math (scripts/
+                                    % buildFastProcess.m) that leaves enough for the audio.
 end

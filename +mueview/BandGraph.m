@@ -78,7 +78,10 @@ classdef BandGraph < handle
             % Redraws everything from the plug-in's present controls and levels.
             style = graph.Style;
             data = getDisplayData(graph.Plugin);
-            spectrumDb = mueview.smoothSpectrumDb(data.samples, data.fs, ...
+            numKept = size(data.samples, 1);
+            numUsed = min(style.spectrumSamples, numKept);
+            latestSamples = data.samples(numKept - numUsed + 1:numKept);
+            spectrumDb = mueview.smoothSpectrumDb(latestSamples, data.fs, ...
                 style.spectrumHz, style.spectrumWidthOct);
             set(graph.Graphics.spectrum, 'YData', max(spectrumDb, style.levelLimitsDb(1)));
 
