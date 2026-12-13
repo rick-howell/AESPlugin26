@@ -57,9 +57,13 @@ Crossover knobs (changed December 13): with the knob values exchanged (Low 2500 
 
 Questions that only listening can answer:
 - Defaults (Upward 2, Downward 4, Attack 10 ms, Release 100 ms, Thresholds -24 dB): how do they compare with OTT on the same material, and which defaults should replace them?
+  **Answer (Sahan, December 13, drum bus):** Upward 3 and Downward 5 as the new defaults; Attack, Release and Thresholds kept. The side-by-side comparison with OTT was not done: inside MATLAB, Audio Test Bench and `playMue` did not play MUE without gaps on Sahan's laptop, so only short listening on a drum bus was possible.
 - Note starts after a quiet passage: in the measured step response the output is 12 to 13 dB above its settled level for about the Attack time. Is that the wanted emphasis, or should `maxBoostDb` (18 dB) be lower?
+  **Answer (Sahan, December 13): lowered to 12 dB.** On a drum bus with Auto Gain on and Output at 0 dB, the peaks rose and the hits sounded too "poppy"; other Attack and Threshold values did not help, Upward 1 removed it. The jump is the boost that is still in place when a note arrives, so it follows `maxBoostDb` almost dB for dB. Measured with a 1 kHz tone stepping from -54 to -18 dBFS: overshoot 13.7 dB (18 dB), 11.9 dB (12 dB), 9.8 dB (9 dB). On a synthetic drum loop at -18 dBFS with Saturation off, the peak at equal loudness rose 2.6 dB with 18 dB and 1.1 dB with 12 dB. The price: a quiet band is lifted by at most about 11 dB instead of 17 dB. 12 dB sounded right on the drum bus.
 - Attack or Release below 1 ms on bass: tones below about 100 Hz make the measured level ripple. Is the distortion acceptable?
+  Not listened to (see the first answer).
 - K-weighted against Flat RMS on bass-heavy material: is the difference audible and is K-weighted the right default?
+  Not listened to; K-weighted kept as the default.
 
 Found by the measurements, for the owner of this part to decide:
 - **Knee and high ratios.** The 6 dB knee is applied to the detected output level. In input level it covers 3 dB times the ratio above Threshold: 12 dB at 4:1, 60 dB at 20:1. So Downward 20 acts like about 12:1 (the output rises 0.99 dB while the input rises from -12 to 0 dBFS), and with Upward 2 and Downward 20 an input at Threshold comes out 1.7 dB below Threshold. Downward 4 follows 4:1 from 12 dB above Threshold upward. A possible change: divide the knee width by the ratio on each side of Threshold, so that the knee covers 6 dB of input level (`+mue/makeGainLaw.m`, `+mue/computeGainDb.m`).
@@ -68,14 +72,14 @@ Found by the measurements, for the owner of this part to decide:
 
 | Control | Default | Measured | Heard | Proposed change |
 |---|---|---|---|---|
-| Weighting | KWeighted | output with KWeighted minus output with FlatRMS: +3.10 dB for a 40 Hz tone, -1.67 dB for an 8 kHz tone (K-weighting predicts +3.13 and -1.67) | | |
-| Upward | 2 | tone 20 dB below Threshold, mid band alone, ratios 1, 2, 4: -44.2, -34.2, -29.1 dBFS (formula: -44, -34, -29) | | |
-| Downward | 4 | tone 12 dB above Threshold, mid band alone, ratios 1, 4, 20: -12.2, -21.1, -24.2 dBFS (formula: -12, -21, -23.4) | | |
-| Attack | 10 ms | knob 2, 20, 200 ms: 2.8, 22.4, 234.6 ms; at 10 ms: 12.4 and 11.8 ms (`plotStepResponse`) | | |
-| Release | 100 ms | knob 5, 100, 2000 ms: 8.1, 90.6, 1645 ms; at 100 ms: 82.9 and 83.5 ms (`plotStepResponse`) | | |
-| Low Threshold | -24 dB | Threshold +6 dB: the band's tone +2.98 dB (formula: +3.0), other bands at most 0.02 dB | | |
-| Mid Threshold | -24 dB | Threshold +6 dB: the band's tone +2.99 dB, other bands at most 0.03 dB | | |
-| High Threshold | -24 dB | Threshold +6 dB: the band's tone +2.98 dB, other bands 0.00 dB | | |
+| Weighting | KWeighted | output with KWeighted minus output with FlatRMS: +2.98 dB for a 40 Hz tone, -1.67 dB for an 8 kHz tone (K-weighting predicts +3.13 and -1.67) | not compared | none |
+| Upward | 3 (was 2) | tone 10 dB below Threshold, mid band alone, ratios 1, 2, 4: -34.2, -29.2, -26.6 dBFS (formula: -34, -29, -26.5). The tone moved from 20 to 10 dB below Threshold, because 4:1 at 20 dB needs 15 dB of boost, more than the new 12 dB | drum bus: the peaks rose at the default; Upward 1 gave back essentially the dry signal. With `maxBoostDb` 12 dB, 3 sounded like a good starting point | default 3 (December 13). With the 12 dB cap, Upward 2 reaches the cap 24 dB below Threshold and Upward 3 already 18 dB below, so 3 keeps the knob doing useful work |
+| Downward | 5 (was 4) | tone 12 dB above Threshold, mid band alone, ratios 1, 4, 20: -12.2, -21.1, -23.5 dBFS (formula: -12, -21, -23.4) | drum bus: 5 sounded like a good starting point | default 5 (December 13). Through all three bands a 1 kHz tone comes out at most 0.3 dB lower with 5 than with 4 (neighbouring bands and saturation shape the loud end), so the change is small |
+| Attack | 10 ms | knob 2, 20, 200 ms: 2.8, 22.4, 230.5 ms; at 10 ms with the new defaults: 12.1 and 10.9 ms (`plotStepResponse`) | drum bus: other Attack values did not remove the pop at note starts (solved by `maxBoostDb`) | none |
+| Release | 100 ms | knob 5, 100, 2000 ms: 7.0, 84.4, 1570 ms; at 100 ms with the new defaults: 84.9 and 83.3 ms (`plotStepResponse`) | not listened to on its own | none |
+| Low Threshold | -24 dB | Threshold +6 dB: the band's tone +2.21 dB (formula: +3.0; K-weighting reads the 40 Hz tone 6 dB low, so the loop works near the 12 dB boost cap), other bands at most 0.01 dB | drum bus: other Threshold values did not remove the pop (solved by `maxBoostDb`) | none |
+| Mid Threshold | -24 dB | Threshold +6 dB: the band's tone +2.91 dB, other bands at most 0.03 dB | as Low Threshold | none |
+| High Threshold | -24 dB | Threshold +6 dB: the band's tone +2.98 dB, other bands 0.00 dB | as Low Threshold | none |
 
 ## Part C (Sam): Floor, classifier, levels and output
 
@@ -87,7 +91,7 @@ Also in this part: a check of a new clone in an empty folder (`checkAll`, Audio 
 
 | Control | Default | Measured | Heard | Proposed change |
 |---|---|---|---|---|
-| Floor | -60 dB | tone at -70 dBFS with Floor -90, -60, -40 dB: -52.2, -75.6, -96.1 dBFS out | | |
+| Floor | -60 dB | tone at -70 dBFS with Floor -90, -60, -40 dB: -58.2, -76.1, -96.3 dBFS out (December 13, after `maxBoostDb` went from 18 to 12 dB in part B; before: -52.2, -75.6, -96.1) | | |
 | Low Gain | 0 dB | +6 dB: the band's tone +5.96 dB, other bands at most 0.04 dB | | |
 | Mid Gain | 0 dB | +6 dB: the band's tone +5.98 dB, other bands at most 0.08 dB | | |
 | High Gain | 0 dB | +6 dB: the band's tone +5.96 dB, other bands at most 0.01 dB | | |

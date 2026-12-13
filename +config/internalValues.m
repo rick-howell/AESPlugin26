@@ -23,7 +23,11 @@ v.useFeedback  = true;  % true: detector reads the gain element's output.
 v.kneeWidthDb  = 6;     % dB; width of input level over which the corner at Threshold
                         % is smoothed (mue.makeGainLaw), and width of the
                         % smoothed corners at the largest boost and cut
-v.maxBoostDb   = 18;    % dB; largest upward gain the gain element can give
+v.maxBoostDb   = 12;    % dB; largest upward gain the gain element can give.
+                        % It is also about how far a note start jumps out
+                        % after a quiet passage: the boost is still in place
+                        % when the note arrives. 18 dB sounded too poppy on a
+                        % drum bus (Sahan, December 13); 12 dB did not.
 v.maxCutDb     = 36;    % dB; largest downward gain reduction
 
 % --- Detector (mue.runGainLoop) --------------------------------------------
