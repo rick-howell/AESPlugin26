@@ -3,8 +3,8 @@ function [out, state] = processFrame(in, sidechainIn, state, controls, component
 %   [out, state] = mue.processFrame(in, sidechainIn, state, controls, components)
 %
 %     in -> crossover -> per band: floor, gain loop, saturation, mute, gain
-%        -> sum of bands -> saturation of the sum -> auto gain (optional)
-%        -> output gain -> out
+%        -> sum of bands -> auto gain (optional) -> output gain
+%        -> saturation of the sum -> out
 %
 %   Inputs:
 %     in            audio frame, size [numSamples, numChannels]
@@ -91,14 +91,8 @@ for b = 1:numBands
 end
 
 % --- final stage ---------------------------------------------------------------
-% The bands were limited one by one, but their sum can still exceed the
-% ceiling, so the sum goes through the same soft saturation.
-if controls.saturationOn
-    out = mue.saturate(out, ceilingLin);
-end
-
-% Auto gain comes after the saturation, so that it matches the loudness of
-% what the listener hears to the loudness of the input.
+% Auto gain matches the loudness of the sum of the bands to the loudness of
+% the input.
 if controls.autoGainOn
     autoParams.weightB = state.weightB;
     autoParams.weightA = state.weightA;
@@ -107,4 +101,15 @@ if controls.autoGainOn
     [out, state.autoGain] = mue.applyAutoGain(in, out, state.autoGain, autoParams);
 end
 out = out * 10^(controls.outputGainDb / 20);
+
+% The bands were limited one by one, but their sum can still exceed the
+% ceiling, so the sum goes through the same soft saturation. It comes last,
+% after Auto Gain and Output, as in the output stage of analog equipment:
+% with Saturation on nothing after it can raise the signal above the
+% ceiling, and Output above 0 dB drives the saturation instead of clipping.
+% Measured before this order (Saturation on, Output 0 dB): Auto Gain raised
+% a hot bass line to +4.7 dBFS, and Output +3 dB a drum loop to +2.7 dBFS.
+if controls.saturationOn
+    out = mue.saturate(out, ceilingLin);
+end
 end

@@ -25,7 +25,7 @@ per band:
                             +-> detector (K-weighting or flat -> square -> attack/release) -> level
    gain = gain law(Threshold - level): boost below Threshold, cut above, smoothed corners, limits
    floor: band input level and slope -> removes boost below Floor, then expands downward
-sum of bands -> output gain -> out
+sum of bands -> auto gain (optional) -> output gain -> saturation (last; never above 0 dBFS) -> out
 ```
 
 ## Build and check
