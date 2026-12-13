@@ -86,7 +86,8 @@ classdef MUE < audioPlugin
         Saturation = true           % soft saturation after each gain element
         ComponentVariation = true   % false: all modeled parts are nominal
         LRMismatch = true           % true: left and right have their own parts
-        TempComp = true             % true: no temperature drift
+        TempComp = false            % false (default): the modeled temperature
+                                    % drifts slowly; true: compensated, no drift
         AutoGain = false            % true: output loudness is matched to input loudness
         OutputGainDb = 0            % dB
     end

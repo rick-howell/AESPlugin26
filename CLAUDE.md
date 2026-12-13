@@ -76,7 +76,7 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 | `Saturation` | Saturation | Off, On | On |
 | `ComponentVariation` | Part Variation | Off, On | On |
 | `LRMismatch` | L/R Mismatch | Off, On | On |
-| `TempComp` | Temp Comp | Off, On (On = no drift) | On |
+| `TempComp` | Temp Comp | Off, On (Off = the temperature drifts; On = no drift) | Off |
 | `AutoGain` | Auto Gain | Off, On | Off |
 | `OutputGainDb` | Output | -24 to +24 dB | 0 |
 

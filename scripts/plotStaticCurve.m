@@ -58,6 +58,7 @@ end
 %% Plug-in
 plugin = MUE;
 plugin.ComponentVariation = false;  % nominal parts: every run gives the same result
+plugin.TempComp = true;             % no temperature drift, for the same reason
 plugin.AttackMs = detectorTimeMs;
 plugin.ReleaseMs = detectorTimeMs;
 setSampleRate(plugin, fs);

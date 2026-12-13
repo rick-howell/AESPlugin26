@@ -57,6 +57,7 @@ classdef MUETest < matlab.unittest.TestCase
             x = 0.2 * randn(2048, 2);
             plugin = MUE;
             plugin.ComponentVariation = false;
+            plugin.TempComp = true;
             first = process(plugin, x);
             reset(plugin);
             second = process(plugin, x);

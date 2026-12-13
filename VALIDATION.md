@@ -49,7 +49,7 @@ Found by the measurements and changed on December 12:
 | Saturation | On | tone with a +6 dBFS peak: peak -2.33 dBFS out (off: +5.99); tone with a -36 dBFS peak: -0.001 dB | | |
 | Part Variation | On | off: two objects give the same output; on: a tone's level differs by 0.31 dB between two objects (new value on every run) | | |
 | L/R Mismatch | On | off: left and right are the same; on: a tone's level differs by 0.25 dB between left and right (new value on every run) | | |
-| Temp Comp | On (no drift) | off: the level of a steady tone moves by 0.10 dB within 5 s; on: 0.00 dB | | |
+| Temp Comp | Off (drift) | off: the level of a steady tone moves by 0.10 dB within 5 s; on: 0.00 dB | | |
 
 ## Part B (Sahan): compressor loop
 
