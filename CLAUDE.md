@@ -30,7 +30,7 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 | `+mue/processFrame.m` | The whole signal flow for one frame; calls the stage functions. |
 | `+mue/designCrossover.m`, `splitBands.m` | Crossover coefficients; band split with filter memory. |
 | `+mue/designKWeighting.m` | K-weighting (LUFS) biquads for any sample rate. |
-| `+mue/computeFloor.m`, `classifyTail.m`, `makeFloorParams.m` | Floor; tail-or-note classifier (off); floor coefficients. |
+| `+mue/computeFloor.m`, `classifyTail.m`, `makeFloorParams.m` | Floor; tail-or-note classifier (on, weights in `config.internalValues`, fitted by `scripts/trainTailClassifier.m`); floor coefficients. |
 | `+mue/runGainLoop.m` | Per-sample loop of one band: detector, stereo link, gain law, gain element. |
 | `+mue/computeGainDb.m`, `makeGainLaw.m` | Static gain law with knee and limits; slopes from ratios. |
 | `+mue/makeLoopParams.m` | Knobs + part deviations + temperature -> loop coefficients. |
@@ -41,7 +41,7 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 | `+config/internalValues.m` | Every fixed design value that is not a control. |
 | `+config/componentSpread.m` | Part tolerances. |
 | `tests/` | One `matlab.unittest` class per function group. |
-| `scripts/` | `checkAll.m` (full check), `plotStepResponse.m`, `plotStaticCurve.m`, `plotBandSum.m`, `plotUnitSpread.m`, `renderFile.m` (process an audio file), `buildPlugin.m`. Not needed by the plug-in. |
+| `scripts/` | `checkAll.m` (full check), `plotStepResponse.m`, `plotStaticCurve.m`, `plotBandSum.m`, `plotUnitSpread.m`, `renderFile.m` (process an audio file), `buildPlugin.m`, `trainTailClassifier.m` (fits the classifier weights). Not needed by the plug-in. |
 
 ## Rules
 

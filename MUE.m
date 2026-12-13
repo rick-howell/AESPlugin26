@@ -16,7 +16,10 @@ classdef MUE < audioPlugin
 %   Upward compression normally raises reverb tails and hiss together with
 %   the music. MUE has a Floor: it measures each band's input, removes the
 %   boost below the Floor level and then expands downward, so tails fall
-%   away instead of rising. The analog character is not a fixed curve: each
+%   away instead of rising. A small trained classifier (logistic regression
+%   on the depth below Floor and the slope of the level) holds the Floor
+%   back while a band's level rises clearly, so the start of a quiet note
+%   is not cut. The analog character is not a fixed curve: each
 %   plug-in instance draws its own set of part deviations (Monte Carlo
 %   sampling of resistor, capacitor and transistor-pair tolerances) that
 %   shift each band's Target, loop gain, attack, release and crossover

@@ -48,8 +48,14 @@ v.maxFloorCutDb       = 40;  % dB; largest cut the floor can apply
 v.floorAttackMs       = 2;   % ms; how fast the floor detector follows a rising input
 v.floorReleaseMs      = 80;  % ms; how fast it follows a falling input
 v.slopeSmoothingMs    = 50;  % ms; smoothing of the level slope (dB per second)
-v.tailClassifierOn      = false;    % EXTENSION POINT F25: true once weights are trained
-v.tailClassifierWeights = [0 0 0];  % [bias, per dB below Floor, per dB/s of slope]
+v.tailClassifierOn      = true;     % F25: on, because the weights below reached 90.1 % test
+                                    % accuracy in scripts/trainTailClassifier.m ("always
+                                    % tail", the Floor with the classifier off: 50.0 %) and
+                                    % pass the two classifier tests in tests/computeFloorTest.m
+v.tailClassifierWeights = [2.022 0.04607 -0.08627];  % [bias, per dB below Floor, per dB/s
+                                    % of slope], fitted by scripts/trainTailClassifier.m on
+                                    % synthesized notes, hiss and reverberation. The Floor
+                                    % holds back only while the level rises clearly.
 
 % --- Saturation (mue.saturate) ---------------------------------------------
 v.saturationCeilingDb = 0;   % dBFS; level the saturation approaches

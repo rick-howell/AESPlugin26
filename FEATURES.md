@@ -6,13 +6,13 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 - **Who:** write your name here before you start, so two agents do not build the same feature.
 - **Reason:** the team's stated reason. Keep it in the team's own terms; the submission document quotes it.
 
-## State of the work (Sam's Mac, December 12, 5:45 PM EST)
+## State of the work (Sam's Mac, December 12, 7:10 PM EST)
 
-- Verified on MATLAB R2026a: `runtests("tests")` 50 of 50 pass; `validateAudioPlugin MUE` passes including C++ code generation and the compiled test bench.
-- Not yet verified: `generateAudioPlugin` (Audio Unit, VST3, VST 2). It fails on Sam's Mac because it calls `xcodebuild`, which only full Xcode contains. A Mac with full Xcode must build the Audio Unit once before the upload, because the judges build it themselves.
-- Listening without a built plug-in: `audioTestBench(MUE)` in MATLAB, or `scripts/renderFile.m`.
-- F22 (sidechain) waits for a Mac with full Xcode: a plug-in with a second input bus passes `validateAudioPlugin` but Audio Test Bench refuses it, and Audio Test Bench is the only way to listen on a Mac without Xcode.
-- Paper citations in the code comments (knee form in Giannoulis, Massberg and Reiss; feedback gain computer and time-constant scaling in Abel and Berners) were checked against the text of the PDFs in `Research Papers/` on December 12.
+- Verified on MATLAB R2026a: `scripts/checkAll.m` passes (Code Analyzer clean, all unit tests pass, `validateAudioPlugin MUE` passes with C++ code generation and the compiled test bench).
+- Built with Xcode 27.2 through `scripts/buildPlugin.m`: Audio Unit and VST3. Apple's `auval -v aufx MUE1 UMMu` reports "AU VALIDATION SUCCEEDED". Both files are installed in Sam's plug-in folders.
+- Not done yet: listening tests in a DAW and tuning of the default values; the measured plots in the README are from the scripts, not from listening.
+- F22 (sidechain) is not in `MUE.m`: a plug-in with a second input bus passes `validateAudioPlugin` but Audio Test Bench refuses it. The DSP path for it exists and is tested.
+- Paper citations in the code comments (knee form and log-domain detector in Giannoulis, Massberg and Reiss; feedback gain computer and time-constant scaling in Abel and Berners) were checked against the text of the PDFs in `Research Papers/` on December 12.
 
 ## Done
 
@@ -25,6 +25,7 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 | F05 | Gain per band | `mue.processFrame` | Sam | Whiteboard: each stage has its own gain control. |
 | F06 | Feedback loop per band: detector on the gain element's output, Target as reference, upward and downward compression from one loop | `mue.runGainLoop`, `mue.makeGainLaw` | Sam | Rick's "AGC, VA style" whiteboard; the team judged a feedback loop unusual among student entries. The detector path is not a user switch because it is an inherent part of the design. |
 | F07 | K-weighted (LUFS-style) detector by default, flat RMS as the second choice | `mue.designKWeighting`, `MueWeighting.m` | Sam | "It should start with LUFS, not just RMS": the gain should follow perceived level. |
+| F07b | Two-stage detector: short mean-square average, then attack and release smoothing of the level in dB, with the loop's coefficients divided by 1 + loop gain | `mue.runGainLoop`, `mue.makeLoopParams` | Sam | Measured with the first detector (power smoothing only): release took about four times the Release value after a large level drop, and the level leaned toward the peaks. With the two stages the measured times match the knobs for 2 dB and 20 dB steps, which the judges' suggested step test shows. |
 | F08 | Attack and Release in ms, continuous; Release down to 0.1 ms | `MUE.m`, `mue.makeLoopParams` | Sam | Continuous values instead of fast/slow or fixed steps, because a user who reads the other controls understands milliseconds; 0.1 ms release is used in practice (Maximus). |
 | F09 | Whole-number ratios: Upward 1 to 10, Downward 1 to 20 | `MUE.m` | Sam | Whole numbers are common on compressors; 20:1 is close to limiting; upward is capped lower because upward gain raises noise. |
 | F10 | Knee: knee width inside the gain law, all corners smoothed, no knob | `mue.computeGainDb`, `kneeWidthDb` | Sam | OTT has no knee control; the knee may later come from the component model itself. |
@@ -40,6 +41,7 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 | F45 | Grid layout of the controls: knobs, two dropdowns, switches (picture in `docs/ui.png`) | `MUE.m` | Sam | Usability in a mix; the judges said the look itself earns no points, so no custom graphics. |
 | F23 | Auto Gain switch: output loudness matched to input loudness (K-weighted, 1 s average) | `mue.applyAutoGain` | Sam | So a user can judge the compression without a level change; off by default and can be turned off. |
 | F24a | Stereo link as an internal value at 100 % | `stereoLinkPct`, `mue.runGainLoop` | Sam | Keeps the stereo image in place; a knob is F24. |
+| F25 | Tail-or-note classifier: logistic regression on depth below Floor and level slope; the Floor acts in proportion to its output. Switched on with fitted weights. It holds the Floor back only while a band's level rises clearly (the start of a quiet note); steady sound and decaying sound keep the action of the Floor | `mue.classifyTail`, `config.internalValues` (`tailClassifierOn`, `tailClassifierWeights`), `scripts/trainTailClassifier.m`, two tests in `tests/computeFloorTest.m` | Sam (agent) | A plain Floor also cuts quiet new notes; the classifier lets the Floor spare the start of a quiet note, while hiss and tails are still not raised. Measured by `scripts/trainTailClassifier.m` on 100 synthesized clips with 400 events (70 clips for the fit, 30 for the test): test accuracy 90.1 % on 13,893 "tail" samples (steady or decaying sound) and 13,893 "start" samples, against 50.0 % for "always tail", which is what the Floor does with the classifier off. Data: dry plucked tones, noise bursts, tones that fade in, percussive hits and held quiet tones, in about half of the clips over steady white or pink hiss 3 to 40 dB below Floor, got reverberation from Audio Toolbox's `reverberator`; in each band a sample counts as "start" where a sound whose level rises by at least 20 dB per second (or did so until 50 ms ago) is within 3 dB of the wet band level, and as "tail" where no such sound is within 12 dB and no sound has risen in the last 250 ms. The fit uses three "tail" samples per "start" sample: with equal numbers (test accuracy 93.1 %) a steady tone 15 dB below Floor kept a boost scale of 0.15, and the team allows 0.1. With the stored weights that tone ends with a boost scale of 0.07, a tone that fades in at 30 dB per second with 0.55 and a tone that decays at 30 dB per second with 0.01. With the default controls and Part Variation off, a steady 1 kHz sine at -75 dBFS RMS comes out of MUE at -85.7 dBFS RMS with the classifier on and at -87.8 dBFS RMS with it off. A first fit with the labels "direct sound" and "reverberation" and no hiss in the data (test accuracy 86.7 %) was replaced, because it left a steady sound below Floor about 60 % of its boost. Limit: the Floor spares a quiet note for the first 0.1 to 0.2 s after its start; a quiet note that is then held steady is treated like hiss. |
 
 ## Next
 
@@ -48,7 +50,6 @@ Every idea from the team's brainstorm, both whiteboards and the plan review is l
 | F14 | Step-response and static-curve plots in the README | `scripts/plotStepResponse.m`, `scripts/plotStaticCurve.m` | Sam | The kickoff video suggests 1 kHz blocks at several amplitudes to show attack and release. |
 | F21 | Plot of 100 drawn units in the README | `scripts/plotUnitSpread.m` | Sam | Shows the judges how large the part variation is. |
 | F22 | External sidechain input through the same crossover, one switch per band. The DSP path exists and is tested (`runGainLoopTest/sidechainSourceFollowsTheSidechainSignal`); the second input bus and the three switches are not in `MUE.m` yet | `MUE.m` (mark F22), `mue.processFrame` (already reads `sidechainOn`) | | "Per-band sidechain is the keeper": a kick can duck only the low band. Waits for a Mac with full Xcode (see the state above). |
-| F25 | Tail-or-note classifier (logistic regression on depth below Floor and level slope) | `mue.classifyTail` (mark F25), `scripts/trainTailClassifier.m` | | A plain Floor also cuts quiet new notes; the classifier lets the Floor act only on decaying tails. Starts off. |
 | F43 | README: team background, block diagram, measured plots, features not built | `README.md` | Sam | Every decision is to be justified in the submission. |
 
 ## Marked in the code, not scheduled
