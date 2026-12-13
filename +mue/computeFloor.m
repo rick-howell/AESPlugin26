@@ -2,7 +2,7 @@ function [boostScale, floorCutDb, state, features] = computeFloor(x, state, p)
 %COMPUTEFLOOR Floor of one band: removes the boost from quiet tails, then expands.
 %   [boostScale, floorCutDb, state, features] = mue.computeFloor(x, state, p)
 %
-%   Upward compression raises everything below Target, including reverb
+%   Upward compression raises everything below Threshold, including reverb
 %   tails and hiss. The floor measures the level of the band INPUT (before
 %   any gain) and, below the Floor level, first removes the boost and then
 %   lowers the band further.

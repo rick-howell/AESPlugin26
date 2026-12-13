@@ -18,7 +18,7 @@ function [driftC, seed] = stepDrift(driftC, seed, elapsedS, tempCompOn)
 %   time constant config.internalValues().driftTimeConstantS and standard
 %   deviation driftStdC. mue.makeLoopParams turns the offset into a change
 %   of loop gain (a transistor's transconductance falls as absolute
-%   temperature rises) and a shift of Target. This is a simplified thermal
+%   temperature rises) and a shift of Threshold. This is a simplified thermal
 %   model with assumed values, not a measurement.
 %
 %   EXTENSION POINT F19: per-band or per-channel temperatures, and warm-up

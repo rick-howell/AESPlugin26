@@ -4,13 +4,13 @@ Multiband upward/downward feedback compressor with a floor and modeled analog pa
 
 ## What it does
 
-MUE splits the signal into three bands and runs one automatic gain control loop in each band. Each loop measures the level at the output of its own gain element (a feedback detector) and moves that level toward the band's Target: quiet bands are raised, loud bands are lowered, from the same loop. The level is measured with K-weighting (the weighting LUFS uses) or as plain RMS.
+MUE splits the signal into three bands and runs one automatic gain control loop in each band. Each loop measures the level at the output of its own gain element (a feedback detector) and moves that level toward the band's Threshold: quiet bands are raised, loud bands are lowered, from the same loop. The level is measured with K-weighting (the weighting LUFS uses) or as plain RMS.
 
 What is different from a standard multiband compressor:
 
 - **Feedback detector with upward and downward compression in one loop.** The Attack and Release knobs set the closed-loop times; the loop is kept stable at every ratio.
 - **Floor.** Upward compression normally raises reverb tails and hiss. MUE measures each band's input and, below the Floor level, removes the boost and then expands downward. A small trained classifier (logistic regression on the depth below Floor and the slope of the level) holds the Floor back while a band's level rises clearly, so the start of a quiet note is not cut, while decaying tails and steady hiss still get the full Floor. On synthesized test clips it separates the two cases with 90.1 % accuracy, against 50 % for the plain Floor rule (`scripts/trainTailClassifier.m`; details and limits in `FEATURES.md`, F25).
-- **Monte Carlo part model.** Each plug-in instance draws its own deviations of resistors, capacitors and transistor pairs. They shift each band's Target, loop gain, attack, release and crossover frequencies, separately for left and right, with an optional slow temperature drift.
+- **Monte Carlo part model.** Each plug-in instance draws its own deviations of resistors, capacitors and transistor pairs. They shift each band's Threshold, loop gain, attack, release and crossover frequencies, separately for left and right, with an optional slow temperature drift.
 - **Saturation as peak compression** after each gain element, for the short peaks at note starts.
 
 Intended material: buses and full mixes, first of all in electronic music (synth, drum and mix buses).
@@ -23,7 +23,7 @@ per band:
    band in -> gain element -+-> saturation -> mute -> band gain -> band out
                             |
                             +-> detector (K-weighting or flat -> square -> attack/release) -> level
-   gain = gain law(Target - level): boost below Target, cut above, smoothed corners, limits
+   gain = gain law(Threshold - level): boost below Threshold, cut above, smoothed corners, limits
    floor: band input level and slope -> removes boost below Floor, then expands downward
 sum of bands -> output gain -> out
 ```
@@ -49,7 +49,7 @@ With MATLAB R2026a and Xcode 27, `generateAudioPlugin` stops with a message abou
 |-------|----------|
 | Crossover | Xover Type; Low Xover, High Xover (20 Hz to 20 kHz each; the lower value acts as the low crossover); P1, P2 Resonance (state variable type) |
 | Loop | Weighting (K-weighted, flat RMS); Upward 1 to 10; Downward 1 to 20; Attack 0.1 to 200 ms; Release 0.1 to 2000 ms; Floor -90 to -20 dB |
-| Each band | Target -60 to 0 dB; Gain -24 to +12 dB; Mute |
+| Each band | Threshold -60 to 0 dB; Gain -24 to +12 dB; Mute |
 | Final stage | Saturation; Part Variation; L/R Mismatch; Temp Comp; Auto Gain; Output -24 to +24 dB |
 
 ## Where things are
@@ -76,7 +76,7 @@ All numbers are printed by the scripts in `scripts/` on MATLAB R2026a, with part
 
 ![Sum of the bands](docs/bandSum.png)
 
-**Part variation (`plotUnitSpread.m`).** Standard deviations over 100 drawn units: Target 0.22 dB, loop gain 0.5 %, attack time 1.6 %, crossover frequency 1.2 %. These follow from common tolerance classes (1 % resistors, 5 % capacitors, 2 mV transistor-pair mismatch), so one unit differs from another by small amounts.
+**Part variation (`plotUnitSpread.m`).** Standard deviations over 100 drawn units: Threshold 0.22 dB, loop gain 0.5 %, attack time 1.6 %, crossover frequency 1.2 %. These follow from common tolerance classes (1 % resistors, 5 % capacitors, 2 mV transistor-pair mismatch), so one unit differs from another by small amounts.
 
 ![Spread of 100 units](docs/unitSpread.png)
 

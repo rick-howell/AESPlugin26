@@ -72,5 +72,5 @@ v.maxXoverFractionOfFs = 0.45;  % highest crossover frequency as a fraction of f
 v.driftTimeConstantS  = 30;    % s; how slowly the temperature offset changes
 v.driftStdC           = 3;     % degC; standard deviation of the temperature offset
 v.nominalTempK        = 300;   % K; temperature at which all parts are nominal
-v.targetTempcoDbPerC  = 0.05;  % dB per degC; shift of Target with temperature
+v.thresholdTempcoDbPerC  = 0.05;  % dB per degC; shift of Threshold with temperature
 end

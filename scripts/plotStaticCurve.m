@@ -4,7 +4,7 @@
 %   the gain loops have settled. It repeats this for three settings of
 %   (Upward ratio, Downward ratio): (1, 1), (2, 4) and (4, 10), and plots
 %   output level against input level, with a dashed line for output = input
-%   and vertical lines at the mid band's Target and at Floor.
+%   and vertical lines at the mid band's Threshold and at Floor.
 %
 %   Attack and Release are both set to the same value, because the detector
 %   then reads the true mean-square (RMS) level of the sine; with a shorter
@@ -13,7 +13,7 @@
 %
 %   The measured level is that of the whole output. A 1 kHz sine is mostly
 %   in the mid band, but a small part of it is in the low and the high
-%   band, where it is far below Target; the gain that those two bands apply
+%   band, where it is far below Threshold; the gain that those two bands apply
 %   to that part is included in the curve.
 %
 %   Inputs:
@@ -113,7 +113,7 @@ plot(axesHandle, inputLevelDb, outputLevelDb, '.-', ...
     'LineWidth', curveLineWidth, 'MarkerSize', markerSize);
 hold(axesHandle, 'on');
 plot(axesHandle, inputLevelDb, inputLevelDb, 'k--', 'LineWidth', referenceLineWidth);
-xline(axesHandle, plugin.MidTargetDb, '-.', 'LineWidth', referenceLineWidth);
+xline(axesHandle, plugin.MidThresholdDb, '-.', 'LineWidth', referenceLineWidth);
 xline(axesHandle, plugin.FloorDb, ':', 'LineWidth', referenceLineWidth);
 hold(axesHandle, 'off');
 grid(axesHandle, 'on');
@@ -123,7 +123,7 @@ ylabel(axesHandle, 'Output level (dBFS RMS)');
 title(axesHandle, sprintf('MUE static curve: %g Hz sine, Attack = Release = %g ms', ...
     toneHz, detectorTimeMs));
 legend(axesHandle, [curveNames; "Output = input"; ...
-    sprintf("Mid Target (%g dB)", plugin.MidTargetDb); ...
+    sprintf("Mid Threshold (%g dB)", plugin.MidThresholdDb); ...
     sprintf("Floor (%g dB)", plugin.FloorDb)], 'Location', 'southeast');
 
 figurePath = fullfile(outputFolder, 'staticCurve.png');

@@ -13,7 +13,7 @@ function [components, seed] = drawComponentSet(seed, numBands, numChannels, spre
 %     spread        struct from config.componentSpread
 %
 %   Outputs:
-%     components.targetOffsetDb   dB added to Target,            [numBands, numChannels]
+%     components.thresholdOffsetDb   dB added to Threshold,            [numBands, numChannels]
 %     components.loopGainScale    multiplier of the loop gain,   [numBands, numChannels]
 %     components.attackScale      multiplier of the attack time, [numBands, numChannels]
 %     components.releaseScale     multiplier of the release time,[numBands, numChannels]
@@ -25,7 +25,7 @@ function [components, seed] = drawComponentSet(seed, numBands, numChannels, spre
 %
 %   How each deviation follows from the part tolerances (modeling
 %   assumptions, stated here so they can be checked and replaced):
-%     - Target: a transistor pair's base-emitter mismatch shifts the control
+%     - Threshold: a transistor pair's base-emitter mismatch shifts the control
 %       voltage of the gain cell; mV times dB per mV gives dB.
 %     - Loop gain: set by the ratio of two resistors, so two independent
 %       resistor errors add.
@@ -37,7 +37,7 @@ function [components, seed] = drawComponentSet(seed, numBands, numChannels, spre
 %
 %   EXTENSION POINT F27: per-component-type tables replace `spread`.
 %   EXTENSION POINT F26: a transistor-level model draws the transistor
-%   parameters themselves here instead of their effect on Target.
+%   parameters themselves here instead of their effect on Threshold.
 %
 %   See also mue.selectComponentSet, mue.randomNormal, config.componentSpread.
 
@@ -46,7 +46,7 @@ clip = spread.sigmasPerTolerance;
 resistorStd = spread.resistorTol / clip;
 capacitorStd = spread.capacitorTol / clip;
 
-targetStdDb = (spread.vbeMismatchMv / clip) * spread.gainCellDbPerMv;
+thresholdStdDb = (spread.vbeMismatchMv / clip) * spread.gainCellDbPerMv;
 loopGainStd = sqrt(2) * resistorStd;
 timeStd = sqrt(resistorStd^2 + capacitorStd^2);
 freqStd = sqrt((resistorStd^2 + capacitorStd^2) / 2);
@@ -60,7 +60,7 @@ end
 
 [draws, seed] = mue.randomNormal(seed, 4 * numBands * numChannels, clip);
 bandDraws = reshape(draws, numBands, numChannels, 4);
-components.targetOffsetDb = targetStdDb * bandDraws(:, :, 1);
+components.thresholdOffsetDb = thresholdStdDb * bandDraws(:, :, 1);
 components.loopGainScale  = 1 + loopGainStd * bandDraws(:, :, 2);
 components.attackScale    = 1 + timeStd * bandDraws(:, :, 3);
 components.releaseScale   = 1 + timeStd * bandDraws(:, :, 4);

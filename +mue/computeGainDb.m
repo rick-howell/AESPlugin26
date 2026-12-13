@@ -1,14 +1,14 @@
 function [gainDb, loopGain] = computeGainDb(levelDb, law)
-%COMPUTEGAINDB Static gain law of one MUE band: boost below Target, cut above.
+%COMPUTEGAINDB Static gain law of one MUE band: boost below Threshold, cut above.
 %   [gainDb, loopGain] = mue.computeGainDb(levelDb, law) returns the gain
 %   that the gain element should apply for a detected level.
 %
 %   Inputs:
 %     levelDb   detected level in dB (scalar or array)
 %     law       struct from mue.makeGainLaw with the fields
-%                 targetDb     level the loop moves toward, dB
-%                 slopeUp      dB of boost per dB below Target (>= 0)
-%                 slopeDown    dB of cut per dB above Target (>= 0)
+%                 thresholdDb     level the loop moves toward, dB
+%                 slopeUp      dB of boost per dB below Threshold (>= 0)
+%                 slopeDown    dB of cut per dB above Threshold (>= 0)
 %                 kneeWidthDb  width of each smoothed corner, dB (>= 0)
 %                 maxBoostDb   largest boost, dB (> 0)
 %                 maxCutDb     largest cut, dB (> 0)
@@ -20,7 +20,7 @@ function [gainDb, loopGain] = computeGainDb(levelDb, law)
 %               (>= 0); mue.runGainLoop uses it to keep the feedback loop
 %               stable and its times equal to the knob values
 %
-%   The law has three corners: at Target (when slopeUp differs from
+%   The law has three corners: at Threshold (when slopeUp differs from
 %   slopeDown), at the largest boost and at the largest cut. Each corner is
 %   replaced by a quadratic section of width kneeWidthDb, the same knee
 %   form as in Giannoulis, Massberg and Reiss, "Digital Dynamic Range
@@ -34,10 +34,10 @@ function [gainDb, loopGain] = computeGainDb(levelDb, law)
 
 kneeDb = max(law.kneeWidthDb, 1e-6);       % avoids a division by zero for a hard knee
 
-% Error in dB: positive when the level is below Target (boost wanted).
-errorDb = law.targetDb - levelDb;
+% Error in dB: positive when the level is below Threshold (boost wanted).
+errorDb = law.thresholdDb - levelDb;
 
-% Corner at Target. kneePosition runs from 0 to kneeDb across the knee, so
+% Corner at Threshold. kneePosition runs from 0 to kneeDb across the knee, so
 % the slope moves linearly from slopeDown to slopeUp inside the knee.
 kneePosition = min(max(errorDb + kneeDb/2, 0), kneeDb);
 rawGainDb = law.slopeDown .* errorDb + (law.slopeUp - law.slopeDown) .* ...

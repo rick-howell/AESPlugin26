@@ -6,8 +6,8 @@ classdef MUE < audioPlugin
 %   frequencies and runs one automatic gain control loop in each band. Each
 %   loop measures the level at the output of its own gain element (a
 %   feedback detector, as in analog compressors) and moves that level
-%   toward the band's Target: bands below Target are raised (upward
-%   compression) and bands above Target are lowered (downward compression),
+%   toward the band's Threshold: bands below Threshold are raised (upward
+%   compression) and bands above Threshold are lowered (downward compression),
 %   from the same loop. The level is measured with K-weighting, the
 %   weighting that LUFS loudness uses, or as plain RMS. A soft saturation
 %   after each gain element compresses the short peaks at note starts.
@@ -22,7 +22,7 @@ classdef MUE < audioPlugin
 %   is not cut. The analog character is not a fixed curve: each
 %   plug-in instance draws its own set of part deviations (Monte Carlo
 %   sampling of resistor, capacitor and transistor-pair tolerances) that
-%   shift each band's Target, loop gain, attack, release and crossover
+%   shift each band's Threshold, loop gain, attack, release and crossover
 %   frequencies, separately for the left and right channel, with an
 %   optional slow temperature drift. MUE is meant for buses and full mixes,
 %   first of all in electronic music (synth, drum and mix buses, the
@@ -64,17 +64,17 @@ classdef MUE < audioPlugin
 
         % --- Gain loop, all bands ------------------------------------------
         Weighting = MueWeighting.KWeighted         % detector weighting
-        UpwardRatio = 2         % :1 below Target (whole numbers)
-        DownwardRatio = 4       % :1 above Target (whole numbers)
+        UpwardRatio = 2         % :1 below Threshold (whole numbers)
+        DownwardRatio = 4       % :1 above Threshold (whole numbers)
         AttackMs = 10           % ms; time constant while the level rises
         ReleaseMs = 100         % ms; time constant while the level falls
         FloorDb = -60           % dB; band input level below which the boost
                                 % is removed and the band is expanded downward
 
         % --- Each band -----------------------------------------------------
-        LowTargetDb = -24       % dB; level the low band moves toward
-        MidTargetDb = -24       % dB
-        HighTargetDb = -24      % dB
+        LowThresholdDb = -24       % dB; level the low band moves toward
+        MidThresholdDb = -24       % dB
+        HighThresholdDb = -24      % dB
         LowGainDb = 0           % dB; gain after the low band's loop
         MidGainDb = 0           % dB
         HighGainDb = 0          % dB
@@ -101,7 +101,7 @@ classdef MUE < audioPlugin
         % controls; rows 1, 3, 5 and 7 contain their names.
         %   row 2  crossover and detector weighting
         %   row 4  gain loop (all bands) and output
-        %   row 6  Target and Gain of each band
+        %   row 6  Threshold and Gain of each band
         %   row 8  switches
         PluginInterface = audioPluginInterface( ...
             audioPluginParameter('XoverType', 'DisplayName', 'Xover Type', ...
@@ -137,13 +137,13 @@ classdef MUE < audioPlugin
             audioPluginParameter('FloorDb', 'DisplayName', 'Floor', ...
                 'Label', 'dB', 'Mapping', {'lin', -90, -20}, ...
                 'Style', 'rotaryknob', 'Layout', [4, 5], 'DisplayNameLocation', 'above'), ...
-            audioPluginParameter('LowTargetDb', 'DisplayName', 'Low Target', ...
+            audioPluginParameter('LowThresholdDb', 'DisplayName', 'Low Threshold', ...
                 'Label', 'dB', 'Mapping', {'lin', -60, 0}, ...
                 'Style', 'rotaryknob', 'Layout', [6, 1], 'DisplayNameLocation', 'above'), ...
-            audioPluginParameter('MidTargetDb', 'DisplayName', 'Mid Target', ...
+            audioPluginParameter('MidThresholdDb', 'DisplayName', 'Mid Threshold', ...
                 'Label', 'dB', 'Mapping', {'lin', -60, 0}, ...
                 'Style', 'rotaryknob', 'Layout', [6, 3], 'DisplayNameLocation', 'above'), ...
-            audioPluginParameter('HighTargetDb', 'DisplayName', 'High Target', ...
+            audioPluginParameter('HighThresholdDb', 'DisplayName', 'High Threshold', ...
                 'Label', 'dB', 'Mapping', {'lin', -60, 0}, ...
                 'Style', 'rotaryknob', 'Layout', [6, 5], 'DisplayNameLocation', 'above'), ...
             audioPluginParameter('LowGainDb', 'DisplayName', 'Low Gain', ...
@@ -235,7 +235,7 @@ classdef MUE < audioPlugin
             controls.attackMs = plugin.AttackMs;
             controls.releaseMs = plugin.ReleaseMs;
             controls.floorDb = plugin.FloorDb;
-            controls.targetDb = [plugin.LowTargetDb; plugin.MidTargetDb; plugin.HighTargetDb];
+            controls.thresholdDb = [plugin.LowThresholdDb; plugin.MidThresholdDb; plugin.HighThresholdDb];
             controls.bandGainDb = [plugin.LowGainDb; plugin.MidGainDb; plugin.HighGainDb];
             controls.mute = [plugin.LowMute; plugin.MidMute; plugin.HighMute];
             controls.sidechainOn = [false; false; false];

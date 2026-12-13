@@ -13,7 +13,7 @@ function p = makeLoopParams(controls, components, state, band)
 %     p            struct, see mue.runGainLoop
 %
 %   Where the analog model enters:
-%     - Target of each channel = knob + part offset + temperature shift
+%     - Threshold of each channel = knob + part offset + temperature shift
 %     - loop gain of each channel = nominal * part scale * temperature scale
 %       (a transistor's transconductance is proportional to 1/T in kelvin)
 %     - attack and release times = knob * part scale
@@ -27,7 +27,7 @@ function p = makeLoopParams(controls, components, state, band)
 %   See also mue.runGainLoop, mue.makeGainLaw, mue.stepDrift.
 
 internal = coder.const(config.internalValues());
-numChannels = size(components.targetOffsetDb, 2);
+numChannels = size(components.thresholdOffsetDb, 2);
 fs = state.fs;
 
 % Which signal the detector reads.
@@ -42,7 +42,7 @@ isFeedback = (detectorSource == 0);
 
 % Temperature: offset in degC from the nominal temperature.
 tempLoopScale = internal.nominalTempK / (internal.nominalTempK + state.driftC);
-tempTargetShiftDb = internal.targetTempcoDbPerC * state.driftC;
+tempThresholdShiftDb = internal.thresholdTempcoDbPerC * state.driftC;
 
 upwardRatio = controls.upwardRatio;
 if detectorSource == 2
@@ -55,9 +55,9 @@ attackCoeff = zeros(1, numChannels);
 releaseCoeff = zeros(1, numChannels);
 
 for c = 1:numChannels
-    targetDb = controls.targetDb(band) + components.targetOffsetDb(band, c) + tempTargetShiftDb;
+    thresholdDb = controls.thresholdDb(band) + components.thresholdOffsetDb(band, c) + tempThresholdShiftDb;
     loopGainScale = components.loopGainScale(band, c) * tempLoopScale;
-    law(c) = mue.makeGainLaw(targetDb, upwardRatio, controls.downwardRatio, ...
+    law(c) = mue.makeGainLaw(thresholdDb, upwardRatio, controls.downwardRatio, ...
         isFeedback, loopGainScale);
 
     % One-pole coefficient from a time constant: the average moves about

@@ -70,7 +70,7 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 | `AttackMs` | Attack | 0.1 to 200 ms, log | 10 |
 | `ReleaseMs` | Release | 0.1 to 2000 ms, log | 100 |
 | `FloorDb` | Floor | -90 to -20 dB | -60 |
-| `LowTargetDb`, `MidTargetDb`, `HighTargetDb` | Low/Mid/High Target | -60 to 0 dB | -24 |
+| `LowThresholdDb`, `MidThresholdDb`, `HighThresholdDb` | Low/Mid/High Threshold | -60 to 0 dB | -24 |
 | `LowGainDb`, `MidGainDb`, `HighGainDb` | Low/Mid/High Gain | -24 to +12 dB | 0 |
 | `LowMute`, `MidMute`, `HighMute` | Low/Mid/High Mute | Off, On | Off |
 | `Saturation` | Saturation | Off, On | On |

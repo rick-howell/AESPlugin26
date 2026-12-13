@@ -3,8 +3,8 @@ classdef computeGainDbTest < matlab.unittest.TestCase
 
     methods (Static)
         function law = exampleLaw(slopeUp, slopeDown, kneeWidthDb)
-            % A law with Target -24 dB and wide limits, for tests of the slopes.
-            law = struct('targetDb', -24, 'slopeUp', slopeUp, 'slopeDown', slopeDown, ...
+            % A law with Threshold -24 dB and wide limits, for tests of the slopes.
+            law = struct('thresholdDb', -24, 'slopeUp', slopeUp, 'slopeDown', slopeDown, ...
                 'kneeWidthDb', kneeWidthDb, 'maxBoostDb', 18, 'maxCutDb', 36);
         end
     end
@@ -19,21 +19,21 @@ classdef computeGainDbTest < matlab.unittest.TestCase
     end
 
     methods (Test)
-        function gainIsZeroAtTargetWhenSlopesAreEqual(testCase)
-            % Equal slopes give a straight line through Target: no corner, no offset.
+        function gainIsZeroAtThresholdWhenSlopesAreEqual(testCase)
+            % Equal slopes give a straight line through Threshold: no corner, no offset.
             law = computeGainDbTest.exampleLaw(1, 1, 6);
             testCase.verifyEqual(mue.computeGainDb(-24, law), 0, 'AbsTol', 1e-12);
         end
 
         function slopesHoldOutsideTheKnee(testCase)
-            % 5 dB below Target the boost is slopeUp*5; 5 dB above, the cut is slopeDown*5.
+            % 5 dB below Threshold the boost is slopeUp*5; 5 dB above, the cut is slopeDown*5.
             law = computeGainDbTest.exampleLaw(1, 3, 2);
             testCase.verifyEqual(mue.computeGainDb(-29, law), 5, 'AbsTol', 1e-9);
             testCase.verifyEqual(mue.computeGainDb(-19, law), -15, 'AbsTol', 1e-9);
         end
 
         function gainStaysInsideTheLimits(testCase)
-            % Far from Target the gain equals the largest boost or the largest cut.
+            % Far from Threshold the gain equals the largest boost or the largest cut.
             law = computeGainDbTest.exampleLaw(3, 3, 6);
             testCase.verifyEqual(mue.computeGainDb(-120, law), 18, 'AbsTol', 1e-9);
             testCase.verifyEqual(mue.computeGainDb(60, law), -36, 'AbsTol', 1e-9);
