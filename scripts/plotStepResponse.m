@@ -77,6 +77,7 @@ inputSignal = [tone, tone];
 %% Process with MUE
 plugin = MUE;
 plugin.ComponentVariation = false;    % nominal parts: every run gives the same result
+plugin.TempComp = true;               % no temperature drift, for the same reason
 setSampleRate(plugin, fs);
 reset(plugin);
 outputSignal = processInFrames(plugin, inputSignal, frameSamples);

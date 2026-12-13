@@ -58,6 +58,14 @@ matlab -batch "addpath('scripts'); ok = checkAll(); exit(double(~ok))"
 
 ## 5. Hear the plug-in
 
+Inside MATLAB, without a build: `plugin = MUE; audioTestBench(plugin); visualize(plugin)` opens Audio Test Bench and MUE's panel. Run this once first, and again after every change in `+mue` or `+config`, or the audio stutters (the .m code runs at about real-time speed; the compiled copy is about 11 times faster and sounds the same):
+
+```bash
+matlab -batch "addpath('scripts'); buildFastProcess"
+```
+
+As a plug-in in a DAW:
+
 ```bash
 matlab -batch "addpath('scripts'); buildPlugin([\"au\" \"vst3\"], true)"
 ```

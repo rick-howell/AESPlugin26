@@ -4,7 +4,7 @@ function ok = checkAll()
 %   that contains MUE.m). Each check prints one line that starts with PASS
 %   or FAIL, and a last line gives the overall PASS or FAIL:
 %     1. Code Analyzer (checkcode) on every .m file in the project folder,
-%        +mue, +config, tests and scripts. Each message is printed with its
+%        +mue, +mueview, +config, tests and scripts. Each message is printed with its
 %        file and line. PASS means no message at all.
 %     2. Unit tests, runtests("tests"). The numbers of passed and failed
 %        tests are printed, with the names of the failed tests. PASS also
@@ -33,7 +33,7 @@ function ok = checkAll()
 
 % Folders whose .m files the Code Analyzer reads, relative to the project
 % folder ("" is the project folder itself).
-codeFolders = ["", "+mue", "+config", "tests", "scripts"];
+codeFolders = ["", "+mue", "+mueview", "+config", "tests", "scripts"];
 testFolder = "tests";       % folder that runtests reads
 pluginClass = "MUE";        % class that validateAudioPlugin checks
 

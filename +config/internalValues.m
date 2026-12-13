@@ -20,7 +20,7 @@ v.depthPct     = 100;   % percent; scales every band's gain change.
 v.useFeedback  = true;  % true: detector reads the gain element's output.
                         % false: detector reads the band input (feedforward),
                         % kept for tests and comparison plots.
-v.kneeWidthDb  = 6;     % dB; width of input level over which the corner at Target
+v.kneeWidthDb  = 6;     % dB; width of input level over which the corner at Threshold
                         % is smoothed (mue.makeGainLaw), and width of the
                         % smoothed corners at the largest boost and cut
 v.maxBoostDb   = 18;    % dB; largest upward gain the gain element can give
@@ -72,9 +72,15 @@ v.maxXoverFractionOfFs = 0.45;  % highest crossover frequency as a fraction of f
 v.minXoverGapBark      = 1;     % Bark; least distance between two crossovers
                                 % (one critical band, mue.spaceCrossovers)
 
+% --- Panel in MATLAB (mueview.openPanel) ----------------------------
+v.displayBufferSamples = 8192;  % samples; length of the input kept for the
+                                % spectrum of the panel. 8192 samples give
+                                % bins 5.4 Hz apart at 44.1 kHz, enough to
+                                % draw the spectrum down to 20 Hz.
+
 % --- Temperature drift (mue.stepDrift) -------------------------------------
 v.driftTimeConstantS  = 30;    % s; how slowly the temperature offset changes
 v.driftStdC           = 3;     % degC; standard deviation of the temperature offset
 v.nominalTempK        = 300;   % K; temperature at which all parts are nominal
-v.targetTempcoDbPerC  = 0.05;  % dB per degC; shift of Target with temperature
+v.thresholdTempcoDbPerC  = 0.05;  % dB per degC; shift of Threshold with temperature
 end

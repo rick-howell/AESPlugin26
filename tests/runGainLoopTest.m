@@ -3,13 +3,13 @@ classdef runGainLoopTest < matlab.unittest.TestCase
 
     properties (Constant)
         Fs = 48000
-        TargetDb = -24
+        ThresholdDb = -24
     end
 
     methods (Static)
         function p = loopParams(detectorSource, upwardRatio, downwardRatio, timeMs, fs)
             % Loop parameters for one band, flat detector, equal attack and release.
-            law = mue.makeGainLaw(runGainLoopTest.TargetDb, upwardRatio, downwardRatio, ...
+            law = mue.makeGainLaw(runGainLoopTest.ThresholdDb, upwardRatio, downwardRatio, ...
                 detectorSource == 0, 1);
             coefficient = 1 - exp(-1 / (timeMs * 1e-3 * fs));
             p.law = repmat(law, 1, 2);
@@ -69,23 +69,23 @@ classdef runGainLoopTest < matlab.unittest.TestCase
 
     methods (Test)
         function feedbackLoopReachesTheSetDownwardRatio(testCase)
-            % 12 dB above Target with 4:1 must settle 3 dB above Target.
+            % 12 dB above Threshold with 4:1 must settle 3 dB above Threshold.
             fs = runGainLoopTest.Fs;
             x = runGainLoopTest.tone(-12, 2, fs);
             p = runGainLoopTest.loopParams(0, 4, 4, 20, fs);
             y = mue.runGainLoop(x, x, runGainLoopTest.noFloor(size(x, 1)), runGainLoopTest.silentState(), p);
             settledDb = runGainLoopTest.rmsDb(y(end - fs/4:end, 1));
-            testCase.verifyEqual(settledDb, runGainLoopTest.TargetDb + 12/4, 'AbsTol', 0.3);
+            testCase.verifyEqual(settledDb, runGainLoopTest.ThresholdDb + 12/4, 'AbsTol', 0.3);
         end
 
         function feedbackLoopReachesTheSetUpwardRatio(testCase)
-            % 12 dB below Target with 2:1 must settle 6 dB below Target.
+            % 12 dB below Threshold with 2:1 must settle 6 dB below Threshold.
             fs = runGainLoopTest.Fs;
             x = runGainLoopTest.tone(-36, 2, fs);
             p = runGainLoopTest.loopParams(0, 2, 2, 20, fs);
             y = mue.runGainLoop(x, x, runGainLoopTest.noFloor(size(x, 1)), runGainLoopTest.silentState(), p);
             settledDb = runGainLoopTest.rmsDb(y(end - fs/4:end, 1));
-            testCase.verifyEqual(settledDb, runGainLoopTest.TargetDb - 12/2, 'AbsTol', 0.3);
+            testCase.verifyEqual(settledDb, runGainLoopTest.ThresholdDb - 12/2, 'AbsTol', 0.3);
         end
 
         function feedforwardPathGivesTheSameSettledLevel(testCase)
@@ -95,7 +95,7 @@ classdef runGainLoopTest < matlab.unittest.TestCase
             p = runGainLoopTest.loopParams(1, 4, 4, 20, fs);
             y = mue.runGainLoop(x, x, runGainLoopTest.noFloor(size(x, 1)), runGainLoopTest.silentState(), p);
             settledDb = runGainLoopTest.rmsDb(y(end - fs/4:end, 1));
-            testCase.verifyEqual(settledDb, runGainLoopTest.TargetDb + 12/4, 'AbsTol', 0.3);
+            testCase.verifyEqual(settledDb, runGainLoopTest.ThresholdDb + 12/4, 'AbsTol', 0.3);
         end
 
         function levelStepsSettleInAboutTheSetTime(testCase)
@@ -147,7 +147,7 @@ classdef runGainLoopTest < matlab.unittest.TestCase
             y = mue.runGainLoop(x, x, runGainLoopTest.noFloor(size(x, 1)), ...
                 runGainLoopTest.silentState(), p);
             settledDb = runGainLoopTest.rmsDb(y(end - fs/4:end, 1));
-            testCase.verifyEqual(settledDb, runGainLoopTest.TargetDb + 12/4, 'AbsTol', 0.3);
+            testCase.verifyEqual(settledDb, runGainLoopTest.ThresholdDb + 12/4, 'AbsTol', 0.3);
         end
 
         function loopStaysBoundedAtTheParameterExtremes(testCase)

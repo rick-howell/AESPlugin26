@@ -5,7 +5,7 @@ MUE has 26 controls: 16 knobs, 2 dropdowns, 8 switches. The split below gives ea
 | Part | Owner | Controls | Code | Plot script |
 |---|---|---|---|---|
 | A: crossover and analog model | Rick | Xover Type, Low Xover, High Xover, P1, P2, Saturation, Part Variation, L/R Mismatch, Temp Comp (9) | `+mue/designCrossover.m`, `splitBands.m`, `saturate.m`, `drawComponentSet.m`, `selectComponentSet.m`, `stepDrift.m`, `+config/componentSpread.m` | `plotBandSum`, `plotUnitSpread` |
-| B: compressor loop | Sahan | Weighting, Upward, Downward, Attack, Release, Low/Mid/High Target (8) | `+mue/runGainLoop.m`, `computeGainDb.m`, `makeGainLaw.m`, `makeLoopParams.m`, `designKWeighting.m` | `plotStepResponse`, `plotStaticCurve` |
+| B: compressor loop | Sahan | Weighting, Upward, Downward, Attack, Release, Low/Mid/High Threshold (8) | `+mue/runGainLoop.m`, `computeGainDb.m`, `makeGainLaw.m`, `makeLoopParams.m`, `designKWeighting.m` | `plotStepResponse`, `plotStaticCurve` |
 | C: Floor, classifier, levels, output | Sam | Floor, Low/Mid/High Gain, Low/Mid/High Mute, Auto Gain, Output (9) | `+mue/computeFloor.m`, `classifyTail.m`, `applyAutoGain.m`, `processFrame.m` | `trainTailClassifier` |
 
 ## A control is validated when
@@ -34,7 +34,7 @@ The dictated brainstorm, the whiteboard photos and the two videos are not in the
 Questions that only listening can answer:
 - State variable type: at resonance 2 the crossover adds a 12 dB peak. Is the range of P1 and P2 (0.5 to 4) usable, or should it be narrower?
 - Saturation: with the ceiling at 0 dBFS each of the two tanh stages (band, then sum) lowers a peak at -6 dBFS by 0.7 dB and a peak at -20 dBFS by 0.03 dB; a sine with a 0 dBFS peak passes both stages and comes out with a peak of -3.9 dBFS. So the saturation acts only near full scale and is strong there. Is 0 dBFS the right value for `saturationCeilingDb`, and is On the right default?
-- Part Variation: the spread is small (Target 0.22 dB, crossover frequency 1.2 %). Can it be heard, and should the tolerance classes in `+config/componentSpread.m` follow datasheet values (F27)?
+- Part Variation: the spread is small (Threshold 0.22 dB, crossover frequency 1.2 %). Can it be heard, and should the tolerance classes in `+config/componentSpread.m` follow datasheet values (F27)?
 
 Found by the measurements and changed on December 12:
 - **Time to open an instance.** The built plug-in took up to 1 s to open each instance, because `rng('shuffle')` in generated code waits for the clock to advance. The seed now comes from the clock in microseconds. Apple's `auval` reports 3.7 ms and 0.1 ms to open the Audio Unit (before: 587 ms and 1000 ms), and six instances of the built VST3 in one host still give six different outputs (levels of a 1 kHz tone within 0.3 dB of each other).
@@ -49,33 +49,33 @@ Found by the measurements and changed on December 12:
 | Saturation | On | tone with a +6 dBFS peak: peak -2.33 dBFS out (off: +5.99); tone with a -36 dBFS peak: -0.001 dB | 0 dBFS is the right ceiling; works as a simple peak limiter. | None: On stays the default. |
 | Part Variation | On | off: two objects give the same output; on: a tone's level differs by 0.31 dB between two objects (new value on every run) | Subtle, on purpose. | None. |
 | L/R Mismatch | On | off: left and right are the same; on: a tone's level differs by 0.25 dB between left and right (new value on every run) | A mono source stays basically in the centre; the subtle widening sounds good. | None. |
-| Temp Comp | On (no drift) | off: the level of a steady tone moves by 0.10 dB within 5 s; on: 0.00 dB | Off: the drift is not audible to an average listener; an A-B null test shows it. Meant as subtle analog warmth. | None. |
+| Temp Comp | Off (drift); was On (no drift) | off: the level of a steady tone moves by 0.10 dB within 5 s; on: 0.00 dB | Off: the drift is not audible to an average listener; an A-B null test shows it. Meant as subtle analog warmth. | Default changed to Off (December 13, Sam): the unit drifts like uncompensated analog hardware unless the user switches the compensation on. |
 
 Crossover knobs (changed December 13): with the knob values exchanged (Low 2500 Hz, High 120 Hz) the crossovers sit 1 Bark apart around the knobs' centre on the Bark scale; `checkControls` measures where they sit and the band level at each.
 
 ## Part B (Sahan): compressor loop
 
 Questions that only listening can answer:
-- Defaults (Upward 2, Downward 4, Attack 10 ms, Release 100 ms, Targets -24 dB): how do they compare with OTT on the same material, and which defaults should replace them?
+- Defaults (Upward 2, Downward 4, Attack 10 ms, Release 100 ms, Thresholds -24 dB): how do they compare with OTT on the same material, and which defaults should replace them?
 - Note starts after a quiet passage: in the measured step response the output is 12 to 13 dB above its settled level for about the Attack time. Is that the wanted emphasis, or should `maxBoostDb` (18 dB) be lower?
 - Attack or Release below 1 ms on bass: tones below about 100 Hz make the measured level ripple. Is the distortion acceptable?
 - K-weighted against Flat RMS on bass-heavy material: is the difference audible and is K-weighted the right default?
 
 Found by the measurements, for the owner of this part to decide:
-- **Knee and high ratios.** The 6 dB knee is applied to the detected output level. In input level it covers 3 dB times the ratio above Target: 12 dB at 4:1, 60 dB at 20:1. So Downward 20 acts like about 12:1 (the output rises 0.99 dB while the input rises from -12 to 0 dBFS), and with Upward 2 and Downward 20 an input at Target comes out 1.7 dB below Target. Downward 4 follows 4:1 from 12 dB above Target upward. A possible change: divide the knee width by the ratio on each side of Target, so that the knee covers 6 dB of input level (`+mue/makeGainLaw.m`, `+mue/computeGainDb.m`).
-  **Decided (Sahan, December 13): changed** on branch `f10-knee-input-width`. Measured with a 1 kHz tone, mid band alone, Saturation off: at Downward 20 the output rises 0.60 dB while the input rises from -12 to 0 dBFS (before: 1.03 dB; 20:1 gives 0.60); with Upward 2 and Downward 20 an input at Target comes out 0.85 dB below Target (before: 1.87 dB; the rest is the K-weighting, which reads a 1 kHz tone 0.7 dB high, and 0.15 dB of crossover loss). Downward 4 above 12 dB from Target is unchanged. `checkControls`: DownwardRatio at 20 gives -23.50 dBFS (formula -23.4; before -24.2).
+- **Knee and high ratios.** The 6 dB knee is applied to the detected output level. In input level it covers 3 dB times the ratio above Threshold: 12 dB at 4:1, 60 dB at 20:1. So Downward 20 acts like about 12:1 (the output rises 0.99 dB while the input rises from -12 to 0 dBFS), and with Upward 2 and Downward 20 an input at Threshold comes out 1.7 dB below Threshold. Downward 4 follows 4:1 from 12 dB above Threshold upward. A possible change: divide the knee width by the ratio on each side of Threshold, so that the knee covers 6 dB of input level (`+mue/makeGainLaw.m`, `+mue/computeGainDb.m`).
+  **Decided (Sahan, December 13): changed** on branch `f10-knee-input-width`. Measured with a 1 kHz tone, mid band alone, Saturation off: at Downward 20 the output rises 0.60 dB while the input rises from -12 to 0 dBFS (before: 1.03 dB; 20:1 gives 0.60); with Upward 2 and Downward 20 an input at Threshold comes out 0.85 dB below Threshold (before: 1.87 dB; the rest is the K-weighting, which reads a 1 kHz tone 0.7 dB high, and 0.15 dB of crossover loss). Downward 4 above 12 dB from Threshold is unchanged. `checkControls`: DownwardRatio at 20 gives -23.50 dBFS (formula -23.4; before -24.2).
 - **Neighbouring bands.** With all three bands on, a 1 kHz tone at -12 dBFS comes out at -19.4 dBFS; with the mid band alone it comes out at -21.1 dBFS. The high band raises the quiet part of the tone that the crossover sends to it.
 
 | Control | Default | Measured | Heard | Proposed change |
 |---|---|---|---|---|
 | Weighting | KWeighted | output with KWeighted minus output with FlatRMS: +3.10 dB for a 40 Hz tone, -1.67 dB for an 8 kHz tone (K-weighting predicts +3.13 and -1.67) | | |
-| Upward | 2 | tone 20 dB below Target, mid band alone, ratios 1, 2, 4: -44.2, -34.2, -29.1 dBFS (formula: -44, -34, -29) | | |
-| Downward | 4 | tone 12 dB above Target, mid band alone, ratios 1, 4, 20: -12.2, -21.1, -24.2 dBFS (formula: -12, -21, -23.4) | | |
+| Upward | 2 | tone 20 dB below Threshold, mid band alone, ratios 1, 2, 4: -44.2, -34.2, -29.1 dBFS (formula: -44, -34, -29) | | |
+| Downward | 4 | tone 12 dB above Threshold, mid band alone, ratios 1, 4, 20: -12.2, -21.1, -24.2 dBFS (formula: -12, -21, -23.4) | | |
 | Attack | 10 ms | knob 2, 20, 200 ms: 2.8, 22.4, 234.6 ms; at 10 ms: 12.4 and 11.8 ms (`plotStepResponse`) | | |
 | Release | 100 ms | knob 5, 100, 2000 ms: 8.1, 90.6, 1645 ms; at 100 ms: 82.9 and 83.5 ms (`plotStepResponse`) | | |
-| Low Target | -24 dB | Target +6 dB: the band's tone +2.98 dB (formula: +3.0), other bands at most 0.02 dB | | |
-| Mid Target | -24 dB | Target +6 dB: the band's tone +2.99 dB, other bands at most 0.03 dB | | |
-| High Target | -24 dB | Target +6 dB: the band's tone +2.98 dB, other bands 0.00 dB | | |
+| Low Threshold | -24 dB | Threshold +6 dB: the band's tone +2.98 dB (formula: +3.0), other bands at most 0.02 dB | | |
+| Mid Threshold | -24 dB | Threshold +6 dB: the band's tone +2.99 dB, other bands at most 0.03 dB | | |
+| High Threshold | -24 dB | Threshold +6 dB: the band's tone +2.98 dB, other bands 0.00 dB | | |
 
 ## Part C (Sam): Floor, classifier, levels and output
 

@@ -17,16 +17,16 @@ function components = selectComponentSet(drawn, variationOn, mismatchOn)
 components = drawn;
 
 if ~variationOn
-    components.targetOffsetDb = zeros(size(drawn.targetOffsetDb));
+    components.thresholdOffsetDb = zeros(size(drawn.thresholdOffsetDb));
     components.loopGainScale  = ones(size(drawn.loopGainScale));
     components.attackScale    = ones(size(drawn.attackScale));
     components.releaseScale   = ones(size(drawn.releaseScale));
     components.xoverFreqScale = ones(size(drawn.xoverFreqScale));
     components.xoverResScale  = ones(size(drawn.xoverResScale));
 elseif ~mismatchOn
-    numChannels = size(drawn.targetOffsetDb, 2);
+    numChannels = size(drawn.thresholdOffsetDb, 2);
     for c = 2:numChannels
-        components.targetOffsetDb(:, c) = drawn.targetOffsetDb(:, 1);
+        components.thresholdOffsetDb(:, c) = drawn.thresholdOffsetDb(:, 1);
         components.loopGainScale(:, c)  = drawn.loopGainScale(:, 1);
         components.attackScale(:, c)    = drawn.attackScale(:, 1);
         components.releaseScale(:, c)   = drawn.releaseScale(:, 1);

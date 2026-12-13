@@ -12,7 +12,7 @@ MUE is a MATLAB `audioPlugin` for the AES MATLAB Plugin Student Hackathon (deadl
 ## Signal flow (`+mue/processFrame.m`)
 
 ```
-in -> splitBands (crossover) -> per band:
+in -> spaceCrossovers (knobs to frequencies, at least 1 Bark apart) -> splitBands (crossover) -> per band:
         computeFloor (band INPUT level and slope -> boost scale, floor cut)
         runGainLoop  (detector on the gain element's OUTPUT -> computeGainDb -> gain element)
         saturate, mute, band gain
@@ -25,10 +25,11 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 
 | File | Responsibility |
 |------|----------------|
-| `MUE.m` | Plug-in class: required comment block, controls (defaults and ranges), state storage. No DSP math. |
+| `MUE.m` | Plug-in class: required comment block, controls (defaults and ranges), state storage, `visualize` and `getDisplayData` for the band display. No DSP math. |
 | `MueXoverType.m`, `MueWeighting.m` | Enumerations behind the two dropdown controls. |
 | `+mue/processFrame.m` | The whole signal flow for one frame; calls the stage functions. |
 | `+mue/designCrossover.m`, `splitBands.m`, `spaceCrossovers.m` | Crossover coefficients; band split with filter memory; knob values to crossover frequencies at least one critical band apart. |
+| `+mueview/openPanel.m`, `BandGraph.m`, `Knob.m`, `BoxSwitch.m`, `Selector.m`, `panelStyle.m`, `pushCrossovers.m`, `smoothSpectrumDb.m`, `keepLatestSamples.m` | MUE's panel in MATLAB (`visualize(plugin)`): window and layout; band graph (spectrum, bands, Thresholds, Floor, crossovers, dragged with the mouse); the three kinds of controls; colours and sizes; spectrum in third-octave bands; buffer of recent input. Not part of the generated plug-in; not bound by rule 3. |
 | `+mue/designKWeighting.m` | K-weighting (LUFS) biquads for any sample rate. |
 | `+mue/computeFloor.m`, `classifyTail.m`, `makeFloorParams.m` | Floor; tail-or-note classifier (on, weights in `config.internalValues`, fitted by `scripts/trainTailClassifier.m`); floor coefficients. |
 | `+mue/runGainLoop.m` | Per-sample loop of one band: detector, stereo link, gain law, gain element. |
@@ -70,17 +71,17 @@ temperature: stepDrift (once per frame) -> makeLoopParams
 | `AttackMs` | Attack | 0.1 to 200 ms, log | 10 |
 | `ReleaseMs` | Release | 0.1 to 2000 ms, log | 100 |
 | `FloorDb` | Floor | -90 to -20 dB | -60 |
-| `LowTargetDb`, `MidTargetDb`, `HighTargetDb` | Low/Mid/High Target | -60 to 0 dB | -24 |
+| `LowThresholdDb`, `MidThresholdDb`, `HighThresholdDb` | Low/Mid/High Threshold | -60 to 0 dB | -24 |
 | `LowGainDb`, `MidGainDb`, `HighGainDb` | Low/Mid/High Gain | -24 to +12 dB | 0 |
 | `LowMute`, `MidMute`, `HighMute` | Low/Mid/High Mute | Off, On | Off |
 | `Saturation` | Saturation | Off, On | On |
 | `ComponentVariation` | Part Variation | Off, On | On |
 | `LRMismatch` | L/R Mismatch | Off, On | On |
-| `TempComp` | Temp Comp | Off, On (On = no drift) | On |
+| `TempComp` | Temp Comp | Off, On (Off = the temperature drifts; On = no drift) | Off |
 | `AutoGain` | Auto Gain | Off, On | Off |
 | `OutputGainDb` | Output | -24 to +24 dB | 0 |
 
-The controls sit on a 7-column grid defined at the end of `PluginInterface` in `MUE.m` (rows 2, 4, 6, 8 hold controls; rows 1, 3, 5, 7 hold their names). `parameterTuner(MUE)` shows the window without a DAW.
+Two windows show the controls. In MATLAB, `visualize(plugin)` opens MUE's panel (`+mueview/openPanel.m`): band graph on which Thresholds, Floor and crossovers are dragged, main knobs, analog strip, Advanced section. A generated plug-in shows a 5-column grid defined at the end of `PluginInterface` in `MUE.m` (even rows hold controls, odd rows their names; on/off controls are checkboxes); `parameterTuner(MUE)` shows that grid without a DAW. The panel repeats the ranges of the controls it moves (`mueview.BandGraph`, `openPanel.m`): change them together with `MUE.m`.
 
 Stereo in, stereo out, no added latency. Sample rates: every rate `validateAudioPlugin` tests (8 kHz to 192 kHz). Defaults are temporary until the listening tests.
 
@@ -109,6 +110,7 @@ Stereo in, stereo out, no added latency. Sample rates: every rate `validateAudio
 ```
 matlab -batch "addpath('scripts'); ok = checkAll(); exit(double(~ok))"   # full check
 matlab -batch "runtests('tests')"                                        # tests only
+matlab -batch "addpath('scripts'); buildFastProcess"                     # compile the audio math for smooth audio inside MATLAB; again after changes in +mue or +config
 matlab -batch "validateAudioPlugin MUE"                                  # plug-in check with code generation
 matlab -batch "generateAudioPlugin -au -outdir build MUE"                # Audio Unit, as the judges build it
 ```

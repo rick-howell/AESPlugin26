@@ -24,12 +24,12 @@ classdef drawComponentSetTest < matlab.unittest.TestCase
             spread = config.componentSpread();
             first = mue.drawComponentSet(1, 3, 2, spread);
             second = mue.drawComponentSet(2, 3, 2, spread);
-            testCase.verifyNotEqual(first.targetOffsetDb, second.targetOffsetDb);
+            testCase.verifyNotEqual(first.thresholdOffsetDb, second.thresholdOffsetDb);
         end
 
         function fieldSizesFollowBandAndChannelCount(testCase)
             components = mue.drawComponentSet(7, 3, 2, config.componentSpread());
-            testCase.verifySize(components.targetOffsetDb, [3 2]);
+            testCase.verifySize(components.thresholdOffsetDb, [3 2]);
             testCase.verifySize(components.attackScale, [3 2]);
             testCase.verifySize(components.xoverFreqScale, [2 2]);
         end
@@ -38,16 +38,16 @@ classdef drawComponentSetTest < matlab.unittest.TestCase
             % Draws are clipped, so no part can be further off than its tolerance allows.
             spread = config.componentSpread();
             largestTimeDeviation = 0;
-            largestTargetOffsetDb = 0;
+            largestThresholdOffsetDb = 0;
             for seed = 1:200
                 components = mue.drawComponentSet(seed, 3, 2, spread);
                 largestTimeDeviation = max(largestTimeDeviation, max(abs(components.attackScale(:) - 1)));
-                largestTargetOffsetDb = max(largestTargetOffsetDb, max(abs(components.targetOffsetDb(:))));
+                largestThresholdOffsetDb = max(largestThresholdOffsetDb, max(abs(components.thresholdOffsetDb(:))));
             end
             timeLimit = sqrt(spread.resistorTol^2 + spread.capacitorTol^2);
-            targetLimitDb = spread.vbeMismatchMv * spread.gainCellDbPerMv;
+            thresholdLimitDb = spread.vbeMismatchMv * spread.gainCellDbPerMv;
             testCase.verifyLessThanOrEqual(largestTimeDeviation, timeLimit + 1e-12);
-            testCase.verifyLessThanOrEqual(largestTargetOffsetDb, targetLimitDb + 1e-12);
+            testCase.verifyLessThanOrEqual(largestThresholdOffsetDb, thresholdLimitDb + 1e-12);
             testCase.verifyGreaterThan(largestTimeDeviation, 0.5 * timeLimit);
         end
 
@@ -55,7 +55,7 @@ classdef drawComponentSetTest < matlab.unittest.TestCase
             % Component variation off: no offset, every multiplier 1.
             drawn = mue.drawComponentSet(99, 3, 2, config.componentSpread());
             components = mue.selectComponentSet(drawn, false, true);
-            testCase.verifyEqual(components.targetOffsetDb, zeros(3, 2));
+            testCase.verifyEqual(components.thresholdOffsetDb, zeros(3, 2));
             testCase.verifyEqual(components.loopGainScale, ones(3, 2));
             testCase.verifyEqual(components.xoverFreqScale, ones(2, 2));
         end
@@ -64,7 +64,7 @@ classdef drawComponentSetTest < matlab.unittest.TestCase
             % L/R mismatch off: the right channel uses the left channel's parts.
             drawn = mue.drawComponentSet(99, 3, 2, config.componentSpread());
             components = mue.selectComponentSet(drawn, true, false);
-            testCase.verifyEqual(components.targetOffsetDb(:, 2), drawn.targetOffsetDb(:, 1));
+            testCase.verifyEqual(components.thresholdOffsetDb(:, 2), drawn.thresholdOffsetDb(:, 1));
             testCase.verifyEqual(components.releaseScale(:, 2), drawn.releaseScale(:, 1));
             testCase.verifyEqual(components.xoverResScale(:, 2), drawn.xoverResScale(:, 1));
         end

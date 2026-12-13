@@ -1,18 +1,18 @@
 function [gainDb, loopGain] = computeGainDb(levelDb, law)
-%COMPUTEGAINDB Static gain law of one MUE band: boost below Target, cut above.
+%COMPUTEGAINDB Static gain law of one MUE band: boost below Threshold, cut above.
 %   [gainDb, loopGain] = mue.computeGainDb(levelDb, law) returns the gain
 %   that the gain element should apply for a detected level.
 %
 %   Inputs:
 %     levelDb   detected level in dB (scalar or array)
 %     law       struct from mue.makeGainLaw with the fields
-%                 targetDb     level the loop moves toward, dB
-%                 slopeUp      dB of boost per dB below Target (>= 0)
-%                 slopeDown    dB of cut per dB above Target (>= 0)
-%                 kneeAboveDb  how far above Target, in detected level,
-%                              the corner at Target starts, dB (>= 0)
-%                 kneeBelowDb  how far below Target, in detected level,
-%                              the corner at Target ends, dB (>= 0)
+%                 thresholdDb     level the loop moves toward, dB
+%                 slopeUp      dB of boost per dB below Threshold (>= 0)
+%                 slopeDown    dB of cut per dB above Threshold (>= 0)
+%                 kneeAboveDb  how far above Threshold, in detected level,
+%                              the corner at Threshold starts, dB (>= 0)
+%                 kneeBelowDb  how far below Threshold, in detected level,
+%                              the corner at Threshold ends, dB (>= 0)
 %                 limitKneeDb  width of the corners at the largest boost
 %                              and the largest cut, dB (>= 0)
 %                 maxBoostDb   largest boost, dB (> 0)
@@ -25,12 +25,12 @@ function [gainDb, loopGain] = computeGainDb(levelDb, law)
 %               (>= 0); mue.runGainLoop uses it to keep the feedback loop
 %               stable and its times equal to the knob values
 %
-%   The law has three corners: at Target (when slopeUp differs from
+%   The law has three corners: at Threshold (when slopeUp differs from
 %   slopeDown), at the largest boost and at the largest cut. Each corner is
 %   replaced by a quadratic section, the knee form of Giannoulis, Massberg
 %   and Reiss, "Digital Dynamic Range Compressor Design - A Tutorial and
 %   Analysis", JAES 2012 (see Research Papers/), applied here to all three
-%   corners. The corner at Target may reach further on one side than on
+%   corners. The corner at Threshold may reach further on one side than on
 %   the other (kneeAboveDb, kneeBelowDb): mue.makeGainLaw makes each side
 %   narrower by its ratio, so that with a feedback detector the corner
 %   covers the same width of INPUT level at every ratio. With equal sides
@@ -41,10 +41,10 @@ function [gainDb, loopGain] = computeGainDb(levelDb, law)
 %
 %   See also mue.makeGainLaw, mue.runGainLoop.
 
-% Error in dB: positive when the level is below Target (boost wanted).
-errorDb = law.targetDb - levelDb;
+% Error in dB: positive when the level is below Threshold (boost wanted).
+errorDb = law.thresholdDb - levelDb;
 
-% Corner at Target, then the smooth limit at the largest boost (the gain
+% Corner at Threshold, then the smooth limit at the largest boost (the gain
 % element cannot give more), then the same limit form applied to the
 % negated gain for the largest cut.
 [rawGainDb, rawSlope] = targetCorner(errorDb, law);
@@ -57,9 +57,9 @@ loopGain = rawSlope .* boostSlope .* cutSlope;
 end
 
 function [gainDb, slope] = targetCorner(errorDb, law)
-%TARGETCORNER Gain at Target: slopeDown above, slopeUp below, one smooth corner.
-%   The two straight lines (gain = slopeDown*error above Target and
-%   slopeUp*error below it) meet at Target. Between error = -kneeAboveDb
+%TARGETCORNER Gain at Threshold: slopeDown above, slopeUp below, one smooth corner.
+%   The two straight lines (gain = slopeDown*error above Threshold and
+%   slopeUp*error below it) meet at Threshold. Between error = -kneeAboveDb
 %   and error = +kneeBelowDb they are replaced by a quadratic Bezier
 %   curve whose control point is that meeting point, so the curve touches
 %   both lines at its ends and its slope moves smoothly from slopeDown to

@@ -1,13 +1,13 @@
-function law = makeGainLaw(targetDb, upwardRatio, downwardRatio, isFeedback, loopGainScale)
+function law = makeGainLaw(thresholdDb, upwardRatio, downwardRatio, isFeedback, loopGainScale)
 %MAKEGAINLAW Builds the gain-law struct that mue.computeGainDb uses.
-%   law = mue.makeGainLaw(targetDb, upwardRatio, downwardRatio,
+%   law = mue.makeGainLaw(thresholdDb, upwardRatio, downwardRatio,
 %   isFeedback, loopGainScale)
 %
 %   Inputs:
-%     targetDb        level the band moves toward, dB
-%     upwardRatio     :1 ratio below Target (>= 1; 2 means 2 dB of input
+%     thresholdDb        level the band moves toward, dB
+%     upwardRatio     :1 ratio below Threshold (>= 1; 2 means 2 dB of input
 %                     change give 1 dB of output change)
-%     downwardRatio   :1 ratio above Target (>= 1)
+%     downwardRatio   :1 ratio above Threshold (>= 1)
 %     isFeedback      true when the detector reads the gain element's
 %                     output, false when it reads the band input or the
 %                     sidechain
@@ -43,8 +43,8 @@ else
     slopeDown = (1 - 1/effectiveDown) * loopGainScale;
 end
 
-% Width of the corner at Target on each side, in detected level. A
-% feedback detector reads the output, and near Target one dB of output
+% Width of the corner at Threshold on each side, in detected level. A
+% feedback detector reads the output, and near Threshold one dB of output
 % level stands for (1 + slope) dB of input level, which is the ratio. Each
 % side is therefore made narrower by its ratio, so that the corner covers
 % about kneeWidthDb of input level at every ratio. Without this, a 6 dB
@@ -59,7 +59,7 @@ else
     kneeBelowDb = halfKneeDb;
 end
 
-law.targetDb    = targetDb;
+law.thresholdDb    = thresholdDb;
 law.slopeUp     = slopeUp;
 law.slopeDown   = slopeDown;
 law.kneeAboveDb = kneeAboveDb;

@@ -118,9 +118,9 @@ start.DownwardRatio = 4;        % :1
 start.AttackMs = 10;            % ms
 start.ReleaseMs = 100;          % ms
 start.FloorDb = -60;            % dB
-start.LowTargetDb = -24;        % dB
-start.MidTargetDb = -24;        % dB
-start.HighTargetDb = -24;       % dB
+start.LowThresholdDb = -24;        % dB
+start.MidThresholdDb = -24;        % dB
+start.HighThresholdDb = -24;       % dB
 start.LowGainDb = 0;            % dB
 start.MidGainDb = 0;            % dB
 start.HighGainDb = 0;           % dB
@@ -161,11 +161,11 @@ cfg.smallestAmplitude = 1e-12;  % linear amplitude; a tone that is absent gets a
 % --- Test tones --------------------------------------------------------------------
 cfg.midToneHz = 1000;           % Hz; tone inside the mid band. At 1 kHz the
                                 % K-weighted level equals the RMS level.
-cfg.belowTargetDb = 20;         % dB; distance below Target of the tone for UpwardRatio
-cfg.aboveTargetDb = 12;         % dB; distance above Target of the tone for DownwardRatio
+cfg.belowThresholdDb = 20;         % dB; distance below Threshold of the tone for UpwardRatio
+cfg.aboveThresholdDb = 12;         % dB; distance above Threshold of the tone for DownwardRatio
 cfg.bandToneHz = [40 500 8000]; % Hz; one tone inside each band (low, mid, high)
 cfg.bandToneLevelDb = -38;      % dBFS; level of each of the three tones: 14 dB
-                                % below Target and 22 dB above Floor
+                                % below Threshold and 22 dB above Floor
 cfg.xoverToneLevelDb = -30;     % dBFS; level of each tone in the crossover rows.
                                 % The sum of the ten tones for XoverType then has
                                 % a peak below 0.45 (full scale is 1).
@@ -239,7 +239,7 @@ cfg.settledToleranceDb = 0.1;   % dB; by less than this over the last settleChec
 cfg.smallestMeanSquare = 1e-12; % mean-square value (full scale is 1); digital
                                 % silence gets a level of -120 dB in the level
                                 % curve instead of -Inf
-cfg.targetStepDb = 6;           % dB; change of a Target knob
+cfg.thresholdStepDb = 6;           % dB; change of a Threshold knob
 
 % --- Group C: floor, levels, output --------------------------------------------------
 cfg.floorToneLevelDb = -70;     % dBFS; level of the 1 kHz tone for FloorDb
@@ -294,7 +294,7 @@ rows = [checkWeighting(cfg), ...
         checkRatio("DownwardRatio", cfg), ...
         checkStepTime("AttackMs", cfg), ...
         checkStepTime("ReleaseMs", cfg), ...
-        checkBandControls("TargetDb", cfg)];
+        checkBandControls("ThresholdDb", cfg)];
 end
 
 function rows = checkFloorLevelsAndOutput(cfg)
@@ -618,7 +618,7 @@ end
 function row = checkTempComp(cfg)
 %CHECKTEMPCOMP Row for TempComp: level of a steady tone over several seconds.
 toneHz = cfg.midToneHz;
-toneDb = cfg.start.MidTargetDb + cfg.aboveTargetDb;
+toneDb = cfg.start.MidThresholdDb + cfg.aboveThresholdDb;
 tone = makeTones(toneHz, toneDb, cfg.settleS + cfg.driftS, cfg);
 windowSamples = round(cfg.driftWindowS * cfg.fs);
 
@@ -656,8 +656,8 @@ flatDb = outputToneLevelsDb(struct('Weighting', MueWeighting.FlatRMS), tones, to
 changeDb = kWeightedDb - flatDb;
 
 % A detector that reads a tone higher by some dB has the same effect as
-% a Target that is lower by the same dB. Both tones are below Target, where
-% the output level changes by (1 - 1/UpwardRatio) dB per dB of Target.
+% a Threshold that is lower by the same dB. Both tones are below Threshold, where
+% the output level changes by (1 - 1/UpwardRatio) dB per dB of Threshold.
 % (With Attack shorter than Release the detector reads the 40 Hz tone
 % above its mean-square level, a known limit of MUE for tones below about
 % 100 Hz. It does so with both weightings, so the difference is not
@@ -691,15 +691,15 @@ end
 function row = checkRatio(control, cfg)
 %CHECKRATIO Row for UpwardRatio or DownwardRatio: steady output level of one tone.
 %   control   "UpwardRatio" or "DownwardRatio"
-targetDb = cfg.start.MidTargetDb;
+thresholdDb = cfg.start.MidThresholdDb;
 if control == "UpwardRatio"
     ratios = cfg.upwardTry;
-    inputDb = targetDb - cfg.belowTargetDb;
-    position = sprintf("%g dB below", cfg.belowTargetDb);
+    inputDb = thresholdDb - cfg.belowThresholdDb;
+    position = sprintf("%g dB below", cfg.belowThresholdDb);
 else
     ratios = cfg.downwardTry;
-    inputDb = targetDb + cfg.aboveTargetDb;
-    position = sprintf("%g dB above", cfg.aboveTargetDb);
+    inputDb = thresholdDb + cfg.aboveThresholdDb;
+    position = sprintf("%g dB above", cfg.aboveThresholdDb);
 end
 tone = makeSteadyTones(cfg.midToneHz, inputDb, cfg);
 
@@ -709,28 +709,28 @@ for valueIndex = 1:numel(ratios)
     settings.(control) = ratios(valueIndex);
     outputDb(valueIndex) = outputToneLevelsDb(settings, tone, cfg.midToneHz, cfg);
 end
-expectedDb = predictLevelDb(inputDb, targetDb, ratios);
+expectedDb = predictLevelDb(inputDb, thresholdDb, ratios);
 
-measured = sprintf("%g Hz tone at %g dBFS (%s MidTargetDb), mid band alone; output " + ...
+measured = sprintf("%g Hz tone at %g dBFS (%s MidThresholdDb), mid band alone; output " + ...
     "level: %s dBFS", cfg.midToneHz, inputDb, position, listNumbers(outputDb, "%.2f"));
-expected = sprintf("%s dBFS (+/-%g dB): the distance to Target at the output is " + ...
+expected = sprintf("%s dBFS (+/-%g dB): the distance to Threshold at the output is " + ...
     "the distance at the input divided by the ratio (plain formula, without the " + ...
     "knee of the gain law)", listNumbers(expectedDb, "%.2f"), cfg.loopToleranceDb);
 isPass = all(abs(outputDb - expectedDb) <= cfg.loopToleranceDb);
 row = makeRow(control, listNumbers(ratios, "%g") + " (:1)", measured, expected, isPass);
 end
 
-function outputDb = predictLevelDb(inputDb, targetDb, ratio)
+function outputDb = predictLevelDb(inputDb, thresholdDb, ratio)
 %PREDICTLEVELDB Steady output level of a band by the plain ratio formula.
 %   inputDb    level of the band input, dBFS
-%   targetDb   Target of the band, dB
-%   ratio      ratio that applies on the input's side of Target (:1), any size
-%   outputDb   output level in dBFS: its distance to Target is the distance
+%   thresholdDb   Threshold of the band, dB
+%   ratio      ratio that applies on the input's side of Threshold (:1), any size
+%   outputDb   output level in dBFS: its distance to Threshold is the distance
 %              of the input divided by the ratio. The gain element gives at
 %              most maxBoostDb of boost and maxCutDb of cut
 %              (config.internalValues). The formula has no knee.
 internal = config.internalValues();
-gainDb = (targetDb - inputDb) .* (1 - 1 ./ ratio);
+gainDb = (thresholdDb - inputDb) .* (1 - 1 ./ ratio);
 gainDb = min(max(gainDb, -internal.maxCutDb), internal.maxBoostDb);
 outputDb = inputDb + gainDb;
 end
@@ -739,8 +739,8 @@ function row = checkStepTime(control, cfg)
 %CHECKSTEPTIME Row for AttackMs or ReleaseMs: time of the level change after a level step.
 %   control   "AttackMs" (the level of the tone rises at once) or
 %             "ReleaseMs" (it falls at once)
-lowDb = cfg.start.MidTargetDb - cfg.belowTargetDb;
-highDb = cfg.start.MidTargetDb + cfg.aboveTargetDb;
+lowDb = cfg.start.MidThresholdDb - cfg.belowThresholdDb;
+highDb = cfg.start.MidThresholdDb + cfg.aboveThresholdDb;
 if control == "AttackMs"
     knobMs = cfg.attackTryMs;
     blockLevelsDb = [lowDb, highDb];
@@ -864,8 +864,8 @@ end
 
 %% Groups B and C: the three controls of each band
 function rows = checkBandControls(kind, cfg)
-%CHECKBANDCONTROLS Three rows (low, mid, high band) for Target, Gain or Mute.
-%   kind   "TargetDb", "GainDb" or "Mute": the end of the three property names
+%CHECKBANDCONTROLS Three rows (low, mid, high band) for Threshold, Gain or Mute.
+%   kind   "ThresholdDb", "GainDb" or "Mute": the end of the three property names
 %
 %   Three tones, one inside each band, go through the plug-in together.
 %   One control of one band changes; the level of that band's tone must
@@ -879,8 +879,8 @@ rows = repmat(makeRow("", "", "", "", false), 1, numel(bandNames));
 for band = 1:numel(bandNames)
     control = bandNames(band) + kind;
     switch kind
-        case "TargetDb"
-            newValue = cfg.start.(control) + cfg.targetStepDb;
+        case "ThresholdDb"
+            newValue = cfg.start.(control) + cfg.thresholdStepDb;
         case "GainDb"
             newValue = cfg.start.(control) + cfg.gainStepDb;
         otherwise
@@ -896,20 +896,20 @@ end
 end
 
 function row = describeBandRow(kind, control, toneHz, ownChangeDb, otherChangeDb, cfg)
-%DESCRIBEBANDROW Texts and result of one row for a band's Target, Gain or Mute.
-%   kind            "TargetDb", "GainDb" or "Mute"
-%   control         property name, for example "LowTargetDb"
+%DESCRIBEBANDROW Texts and result of one row for a band's Threshold, Gain or Mute.
+%   kind            "ThresholdDb", "GainDb" or "Mute"
+%   control         property name, for example "LowThresholdDb"
 %   toneHz          frequency of the tone inside this band, Hz
 %   ownChangeDb     change of that tone's output level, dB
 %   otherChangeDb   largest change of the other two tones' output levels, dB
 switch kind
-    case "TargetDb"
-        % The three tones are below Target, where the output level changes
-        % by (1 - 1/UpwardRatio) dB per dB of Target.
-        expectedDb = cfg.targetStepDb * (1 - 1 / cfg.start.UpwardRatio);
+    case "ThresholdDb"
+        % The three tones are below Threshold, where the output level changes
+        % by (1 - 1/UpwardRatio) dB per dB of Threshold.
+        expectedDb = cfg.thresholdStepDb * (1 - 1 / cfg.start.UpwardRatio);
         valuesTried = sprintf("%g, %g dB", cfg.start.(control), ...
-            cfg.start.(control) + cfg.targetStepDb);
-        expectedOwn = sprintf("%+.2f dB (+/-%g dB): the change of Target times " + ...
+            cfg.start.(control) + cfg.thresholdStepDb);
+        expectedOwn = sprintf("%+.2f dB (+/-%g dB): the change of Threshold times " + ...
             "(1 - 1/UpwardRatio)", expectedDb, cfg.loopToleranceDb);
         isOwnPass = abs(ownChangeDb - expectedDb) <= cfg.loopToleranceDb;
     case "GainDb"
@@ -952,7 +952,7 @@ end
 % asks, limited by the largest boost. Floor above the tone: no boost, and
 % the tone is lowered.
 isBelowTone = floorDb < inputDb;
-raisedDb = predictLevelDb(inputDb, cfg.start.MidTargetDb, cfg.start.UpwardRatio);
+raisedDb = predictLevelDb(inputDb, cfg.start.MidThresholdDb, cfg.start.UpwardRatio);
 
 measured = sprintf("%g Hz tone at %g dBFS; output level: %s dBFS", toneHz, inputDb, ...
     listNumbers(outputDb, "%.2f"));

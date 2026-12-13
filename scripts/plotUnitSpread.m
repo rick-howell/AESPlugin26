@@ -4,7 +4,7 @@
 %   such unit) and shows how far the units differ from nominal parts:
 %     (a) static gain curve of each unit's mid band, left channel: gain in
 %         dB against detected level in dB, with the curve of nominal parts
-%     (b) histogram of the Target offsets in dB
+%     (b) histogram of the Threshold offsets in dB
 %     (c) histogram of the attack time multipliers
 %     (d) histogram of the crossover frequency multipliers
 %   The histograms contain every band (or crossover) and both channels of
@@ -16,7 +16,7 @@
 %   Outputs:
 %     scripts/output/unitSpread.png   one figure with the four plots
 %     Command Window                  the file path and the standard
-%                                     deviation of the Target offset (dB)
+%                                     deviation of the Threshold offset (dB)
 %                                     and of the loop gain, attack time and
 %                                     crossover frequency multipliers
 %                                     (no unit; 0.01 is 1 %)
@@ -30,9 +30,9 @@
 
 %% Settings
 seeds = 1:100;                  % generator seeds; one seed gives one unit
-targetDb = -24;                 % dB; Target knob value of the gain curves
-upwardRatio = 2;                % :1 below Target
-downwardRatio = 4;              % :1 above Target
+thresholdDb = -24;                 % dB; Threshold knob value of the gain curves
+upwardRatio = 2;                % :1 below Threshold
+downwardRatio = 4;              % :1 above Threshold
 isFeedback = true;              % the detector reads the gain element's output, as in the plug-in
 levelDb = (-80:0.25:0)';        % dB; detected levels of the gain curves
 curveBand = 2;                  % band of the gain curves: 2 = mid
@@ -60,42 +60,42 @@ numBands = internal.numBands;
 numChannels = internal.numChannels;
 numUnits = numel(seeds);
 
-targetOffsetDb = zeros(numBands, numChannels, numUnits);
+thresholdOffsetDb = zeros(numBands, numChannels, numUnits);
 loopGainScale = zeros(numBands, numChannels, numUnits);
 attackScale = zeros(numBands, numChannels, numUnits);
 xoverFreqScale = zeros(numBands - 1, numChannels, numUnits);
 for unitIndex = 1:numUnits
     components = mue.drawComponentSet(seeds(unitIndex), numBands, numChannels, spread);
-    targetOffsetDb(:, :, unitIndex) = components.targetOffsetDb;
+    thresholdOffsetDb(:, :, unitIndex) = components.thresholdOffsetDb;
     loopGainScale(:, :, unitIndex) = components.loopGainScale;
     attackScale(:, :, unitIndex) = components.attackScale;
     xoverFreqScale(:, :, unitIndex) = components.xoverFreqScale;
 end
 
 %% Static gain curves of one band and channel
-% A unit's Target offset moves its curve along the level axis; its loop
-% gain multiplier changes the slope of the curve on both sides of Target.
+% A unit's Threshold offset moves its curve along the level axis; its loop
+% gain multiplier changes the slope of the curve on both sides of Threshold.
 unitGainDb = zeros(numel(levelDb), numUnits);
 for unitIndex = 1:numUnits
-    unitTargetDb = targetDb + targetOffsetDb(curveBand, curveChannel, unitIndex);
+    unitThresholdDb = thresholdDb + thresholdOffsetDb(curveBand, curveChannel, unitIndex);
     unitLoopGainScale = loopGainScale(curveBand, curveChannel, unitIndex);
-    law = mue.makeGainLaw(unitTargetDb, upwardRatio, downwardRatio, isFeedback, ...
+    law = mue.makeGainLaw(unitThresholdDb, upwardRatio, downwardRatio, isFeedback, ...
         unitLoopGainScale);
     unitGainDb(:, unitIndex) = mue.computeGainDb(levelDb, law);
 end
-nominalLaw = mue.makeGainLaw(targetDb, upwardRatio, downwardRatio, isFeedback, 1);
+nominalLaw = mue.makeGainLaw(thresholdDb, upwardRatio, downwardRatio, isFeedback, 1);
 nominalGainDb = mue.computeGainDb(levelDb, nominalLaw);
 
 %% Standard deviations
-targetOffsetStdDb = std(targetOffsetDb(:));
+thresholdOffsetStdDb = std(thresholdOffsetDb(:));
 loopGainScaleStd = std(loopGainScale(:));
 attackScaleStd = std(attackScale(:));
 xoverFreqScaleStd = std(xoverFreqScale(:));
 
 fprintf('Standard deviations over %d units (seeds %d to %d):\n', ...
     numUnits, seeds(1), seeds(end));
-fprintf('  Target offset:                  %.4f dB  (%d values)\n', ...
-    targetOffsetStdDb, numel(targetOffsetDb));
+fprintf('  Threshold offset:                  %.4f dB  (%d values)\n', ...
+    thresholdOffsetStdDb, numel(thresholdOffsetDb));
 fprintf('  Loop gain multiplier:           %.5f     (%d values)\n', ...
     loopGainScaleStd, numel(loopGainScale));
 fprintf('  Attack time multiplier:         %.5f     (%d values)\n', ...
@@ -123,15 +123,15 @@ grid(axesHandle, 'on');
 xlabel(axesHandle, 'Detected level (dB)');
 ylabel(axesHandle, 'Gain (dB)');
 title(axesHandle, '(a) Static gain curves, mid band, left channel');
-subtitle(axesHandle, sprintf('Target %g dB, upward %g:1, downward %g:1', ...
-    targetDb, upwardRatio, downwardRatio));
+subtitle(axesHandle, sprintf('Threshold %g dB, upward %g:1, downward %g:1', ...
+    thresholdDb, upwardRatio, downwardRatio));
 legend(axesHandle, [unitLines(1), nominalLine], ...
     {sprintf('%d drawn units', numUnits), 'Nominal parts'}, 'Location', 'southwest');
 
 % (b) to (d) histograms
-plotHistogram(nexttile(layout), targetOffsetDb(:), numHistogramBins, ...
-    'Target offset (dB)', '(b) Target offset, all bands and channels', ...
-    sprintf('%d values, standard deviation %.3f dB', numel(targetOffsetDb), targetOffsetStdDb));
+plotHistogram(nexttile(layout), thresholdOffsetDb(:), numHistogramBins, ...
+    'Threshold offset (dB)', '(b) Threshold offset, all bands and channels', ...
+    sprintf('%d values, standard deviation %.3f dB', numel(thresholdOffsetDb), thresholdOffsetStdDb));
 plotHistogram(nexttile(layout), attackScale(:), numHistogramBins, ...
     'Attack time multiplier (1 = nominal)', '(c) Attack time, all bands and channels', ...
     sprintf('%d values, standard deviation %.4f', numel(attackScale), attackScaleStd));

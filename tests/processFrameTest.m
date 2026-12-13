@@ -17,7 +17,7 @@ classdef processFrameTest < matlab.unittest.TestCase
             controls.attackMs = 10;
             controls.releaseMs = 100;
             controls.floorDb = -60;
-            controls.targetDb = [-24; -24; -24];
+            controls.thresholdDb = [-24; -24; -24];
             controls.bandGainDb = [0; 0; 0];
             controls.mute = [false; false; false];
             controls.sidechainOn = [false; false; false];
@@ -94,7 +94,7 @@ classdef processFrameTest < matlab.unittest.TestCase
         end
 
         function quietToneIsRaisedAndLoudToneIsLowered(testCase)
-            % The purpose of the plug-in: move each band toward its Target.
+            % The purpose of the plug-in: move each band toward its Threshold.
             controls = processFrameTest.defaultControls();
             controls.attackMs = 20;
             controls.releaseMs = 20;
