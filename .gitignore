@@ -21,3 +21,8 @@ papers-text/
 # Rendered audio and figures produced by scripts (kept out unless added on purpose)
 scripts/output/
 audioplugin/
+
+# Windows and OneDrive files
+Thumbs.db
+desktop.ini
+~$*
