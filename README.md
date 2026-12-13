@@ -35,8 +35,9 @@ Keep `MUE.m`, `MueXoverType.m`, `MueWeighting.m`, `+mue/` and `+config/` togethe
 ```matlab
 validateAudioPlugin MUE
 generateAudioPlugin -au MUE      % or -vst3, or no flag for VST 2
-runtests("tests")
 ```
+
+These two commands are all that is needed to build the plug-in. The unit tests in `tests/` are the team's own checks and do not have to be run; anyone who wants to run them can use `runtests("tests")`.
 
 With MATLAB R2026a and Xcode 27, `generateAudioPlugin` stops with a message about `MACOSX_DEPLOYMENT_TARGET` 10.15. `scripts/buildPlugin.m` makes the two settings that avoid it: `addpath scripts; buildPlugin`.
 

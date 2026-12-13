@@ -38,7 +38,8 @@ classdef MUE < audioPlugin
 %   message about MACOSX_DEPLOYMENT_TARGET 10.15; scripts/buildPlugin.m
 %   makes the two settings that avoid it and then builds:
 %     addpath scripts; buildPlugin
-%   Tests: runtests("tests"). Measurement plots: scripts/.
+%   Nothing else has to be run. The folders tests and scripts hold the
+%   team's own unit tests and measurement plots; the build needs neither.
 %
 %   The signal flow is in mue.processFrame; every stage is one function in
 %   +mue. Fixed design values are in config.internalValues. The list of
