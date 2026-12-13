@@ -1,46 +1,87 @@
-function freqHz = spaceCrossovers(freqHz, heldIndex, minSpacingOct, rangeHz)
-%SPACECROSSOVERS Keeps neighbouring crossover frequencies a minimum distance apart.
-%   freqHz = mue.spaceCrossovers(freqHz, heldIndex, minSpacingOct, rangeHz)
-%   returns the crossover frequencies with at least minSpacingOct octaves
-%   between neighbours. The frequency with index heldIndex is the one the
-%   user is moving: it keeps its value, and it pushes the others along
-%   when it comes too close to them. It stops only where the pushed
-%   frequencies have reached the end of the range.
+function freqHz = spaceCrossovers(knobHz, fs)
+%SPACECROSSOVERS Crossover frequencies kept in knob order and at least one critical band apart.
+%   freqHz = mue.spaceCrossovers(knobHz, fs) turns the crossover knob
+%   values into the crossover frequencies the DSP uses.
 %
 %   Inputs:
-%     freqHz          crossover frequencies in Hz, ascending, size [numXovers, 1]
-%     heldIndex       index of the frequency that pushes the others (1 .. numXovers)
-%     minSpacingOct   smallest distance between neighbours in octaves (>= 0)
-%     rangeHz         [lowest, highest] allowed frequency in Hz
+%     knobHz   crossover knob values in Hz, size [numStages, 1]; knob 1 is
+%              meant as the lowest crossover
+%     fs       sample rate in Hz
 %
 %   Output:
-%     freqHz          spaced frequencies in Hz, ascending, same size
+%     freqHz   crossover frequencies in Hz, size [numStages, 1], rising with
+%              the stage number, neighbours at least minXoverGapBark apart
 %
-%   The distance is a number of octaves, that is a frequency ratio, so the
-%   narrowest band is equally wide for the ear wherever it lies: 0.5 octave
-%   is 100 Hz to 141 Hz and also 4 kHz to 5.7 kHz.
+%   While the knobs are far enough apart, freqHz equals knobHz. When two
+%   knobs come closer than the gap, or cross, the two crossovers move apart
+%   by the same amount from their common centre on the Bark scale, so a
+%   knob that is turned into its neighbour pushes the neighbour along
+%   (both crossovers then follow the knob at half its rate). The result is
+%   the spaced set closest to the knob values in the least-squares sense on
+%   the Bark scale. It depends only on the knob values, never on which
+%   knob moved last, so a saved session reopens with the same sound.
 %
-%   Example: mue.spaceCrossovers([1000; 1100], 1, 0.5, [20 20000]) returns
-%   [1000; 1414.2]: the low crossover pushed the high one up.
+%   Method: with w(i) = z(i) - (i-1)*gap, where z is the knob value in
+%   Bark, the spacing condition becomes "w does not fall". The closest
+%   such w is the isotonic regression of w (pool-adjacent-violators
+%   algorithm), clipped to the usable frequency range.
+%
+%   Bark scale: H. Traunmueller, "Analytical expressions for the tonotopic
+%   sensory scale," J. Acoust. Soc. Am. 88(1), 1990, pp. 97-100:
+%   z = 26.81 f / (1960 + f) - 0.53, f in Hz.
 %
 %   See also mue.processFrame, mue.designCrossover.
 
-numXovers = size(freqHz, 1);
-ratio = 2^minSpacingOct;        % frequency ratio between neighbours at the minimum distance
+internal = coder.const(config.internalValues());
+numStages = numel(knobHz);
+gapBark = internal.minXoverGapBark;
+offsets = (0:numStages-1)' * gapBark;
 
-% The held frequency must leave room for the others between it and each
-% end of the range.
-lowestHeldHz = rangeHz(1) * ratio^(heldIndex - 1);
-highestHeldHz = rangeHz(2) / ratio^(numXovers - heldIndex);
-freqHz(heldIndex) = min(max(freqHz(heldIndex), lowestHeldHz), highestHeldHz);
+% Usable range: the same limits mue.designCrossover applies.
+lowestBark = hzToBark(internal.minXoverHz);
+highestBark = hzToBark(internal.maxXoverFractionOfFs * fs);
 
-% Push the frequencies above the held one upward.
-for k = heldIndex + 1:numXovers
-    freqHz(k) = max(freqHz(k), freqHz(k - 1) * ratio);
+shifted = hzToBark(knobHz(:)) - offsets;
+shifted = poolAdjacentViolators(shifted);
+shifted = min(max(shifted, lowestBark), highestBark - offsets(end));
+freqHz = barkToHz(shifted + offsets);
 end
 
-% Push the frequencies below the held one downward.
-for k = heldIndex - 1:-1:1
-    freqHz(k) = min(freqHz(k), freqHz(k + 1) / ratio);
+function z = hzToBark(f)
+%HZTOBARK Critical-band rate in Bark (Traunmueller 1990).
+z = 26.81 * f ./ (1960 + f) - 0.53;
+end
+
+function f = barkToHz(z)
+%BARKTOHZ Inverse of hzToBark.
+f = 1960 * (z + 0.53) ./ (26.28 - z);
+end
+
+function w = poolAdjacentViolators(w)
+%POOLADJACENTVIOLATORS Closest non-falling sequence to w (least squares, equal weights).
+%   Neighbouring values that fall are merged into one block at their mean,
+%   until no block mean falls.
+n = numel(w);
+blockMean = zeros(n, 1);
+blockSize = zeros(n, 1);
+numBlocks = 0;
+for i = 1:n
+    numBlocks = numBlocks + 1;
+    blockMean(numBlocks) = w(i);
+    blockSize(numBlocks) = 1;
+    while numBlocks > 1 && blockMean(numBlocks - 1) > blockMean(numBlocks)
+        merged = blockSize(numBlocks - 1) + blockSize(numBlocks);
+        blockMean(numBlocks - 1) = (blockMean(numBlocks - 1) * blockSize(numBlocks - 1) ...
+            + blockMean(numBlocks) * blockSize(numBlocks)) / merged;
+        blockSize(numBlocks - 1) = merged;
+        numBlocks = numBlocks - 1;
+    end
+end
+i = 0;
+for b = 1:numBlocks
+    for k = 1:blockSize(b)
+        i = i + 1;
+        w(i) = blockMean(b);
+    end
 end
 end

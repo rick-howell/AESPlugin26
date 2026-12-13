@@ -67,10 +67,8 @@ v.maxAutoGainDb  = 24;    % dB; largest loudness correction in either direction
 % --- Crossover (mue.designCrossover) ---------------------------------------
 v.minXoverHz           = 10;    % Hz; lowest crossover frequency used by the DSP
 v.maxXoverFractionOfFs = 0.45;  % highest crossover frequency as a fraction of fs
-v.minXoverSpacingOct   = 0.5;   % octaves; smallest distance between two crossovers
-                                % (mue.spaceCrossovers). An octave distance is a
-                                % frequency ratio, so the narrowest band is equally
-                                % wide for the ear at every frequency.
+v.minXoverGapBark      = 1;     % Bark; least distance between two crossovers
+                                % (one critical band, mue.spaceCrossovers)
 
 % --- Panel in MATLAB (mueview.openPanel) ----------------------------
 v.displayBufferSamples = 8192;  % samples; length of the input kept for the

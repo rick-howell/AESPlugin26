@@ -54,10 +54,15 @@ classdef MUETest < matlab.unittest.TestCase
         function compiledAudioMathGivesTheSameOutput(testCase)
             % Where scripts/buildFastProcess.m has made processFrame_mex,
             % it must give the output of mue.processFrame for the same
-            % inputs. Without the compiled file the test is skipped.
+            % inputs. Without the compiled file, or with one that is older
+            % than the code, the test is skipped.
             testCase.assumeEqual(exist('processFrame_mex', 'file'), 3, ...
                 'processFrame_mex has not been built on this computer.');
+            unusedWarning = warning('off', 'MUE:compiledProcessIsOld');
+            testCase.addTeardown(@() warning(unusedWarning));
             inputs = getProcessInputs(MUE);
+            testCase.assumeTrue(inputs.usesCompiled, ...
+                'processFrame_mex is older than the code; run buildFastProcess.');
             x = 0.2 * randn(2048, 2);
             expected = mue.processFrame(x, x, inputs.state, inputs.controls, inputs.components);
             actual = processFrame_mex(x, x, inputs.state, inputs.controls, inputs.components);

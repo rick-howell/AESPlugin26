@@ -85,15 +85,18 @@ classdef panelTest < matlab.unittest.TestCase
         function draggedCrossoverPushesTheOtherOne(testCase)
             % The low crossover (120 Hz) dragged to 2400 Hz, close to the
             % high one (2500 Hz), stays at 2400 Hz and pushes the high one
-            % up to the minimum distance.
+            % up to the minimum distance in Bark. The sound then uses
+            % exactly these two frequencies.
             graph = testCase.Parts.graph;
-            internal = config.internalValues();
+            gapBark = config.internalValues().minXoverGapBark;
+            toBark = @(f) 26.81 * f ./ (1960 + f) - 0.53;
             pressAt(graph, 120, -40);
             dragTo(graph, 2400, -40);
             release(graph);
-            testCase.verifyEqual(testCase.Plugin.LowXoverHz, 2400, 'RelTol', 1e-12);
-            testCase.verifyEqual(testCase.Plugin.HighXoverHz, ...
-                2400 * 2^internal.minXoverSpacingOct, 'RelTol', 1e-12);
+            knobHz = [testCase.Plugin.LowXoverHz; testCase.Plugin.HighXoverHz];
+            testCase.verifyEqual(knobHz(1), 2400, 'RelTol', 1e-9);
+            testCase.verifyEqual(diff(toBark(knobHz)), gapBark, 'AbsTol', 1e-9);
+            testCase.verifyEqual(mue.spaceCrossovers(knobHz, 44100), knobHz, 'RelTol', 1e-6);
         end
 
         function draggingTheDashedLineMovesTheFloor(testCase)
@@ -122,8 +125,9 @@ classdef panelTest < matlab.unittest.TestCase
             % widget 6 of the advanced section is Xover Type.
             press(testCase.Parts.mainWidgets{9}, [0 0], false);
             testCase.verifyTrue(testCase.Plugin.TempComp);
+            typeBefore = testCase.Plugin.XoverType;
             press(testCase.Parts.advancedWidgets{6}, [0 0], false);
-            testCase.verifyEqual(testCase.Plugin.XoverType, MueXoverType.StateVariable12);
+            testCase.verifyNotEqual(testCase.Plugin.XoverType, typeBefore);
         end
 
         function advancedButtonMakesTheWindowTaller(testCase)

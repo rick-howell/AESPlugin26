@@ -141,16 +141,40 @@ classdef processFrameTest < matlab.unittest.TestCase
             testCase.verifyLessThan(max(abs(y(:))), 1);
         end
 
-        function crossoverKnobsCanBeSwapped(testCase)
-            % The lower knob value always acts as the low crossover.
-            controls = processFrameTest.defaultControls();
-            swapped = controls;
-            swapped.xoverHz = flipud(controls.xoverHz);
-            x = 0.1 * randn(1024, 2);
-            parts = processFrameTest.nominalParts();
-            normalOut = mue.processFrame(x, x, mue.initState(3, 2, processFrameTest.Fs), controls, parts);
-            swappedOut = mue.processFrame(x, x, mue.initState(3, 2, processFrameTest.Fs), swapped, parts);
-            testCase.verifyEqual(swappedOut, normalOut, 'AbsTol', 1e-12);
+        function crossoversFarApartFollowTheKnobs(testCase)
+            knobHz = [120; 2500];
+            testCase.verifyEqual(mue.spaceCrossovers(knobHz, processFrameTest.Fs), knobHz, ...
+                'RelTol', 1e-12);
+        end
+
+        function crossoversKeepOneCriticalBandApart(testCase)
+            % Close, equal and crossed knobs all give rising crossovers
+            % exactly the minimum gap apart, centred on the knobs' mean in Bark.
+            gapBark = config.internalValues().minXoverGapBark;
+            toBark = @(f) 26.81 * f ./ (1960 + f) - 0.53;
+            for knobHz = {[1000; 1050], [1000; 1000], [2500; 120], [300; 200]}
+                freqHz = mue.spaceCrossovers(knobHz{1}, processFrameTest.Fs);
+                testCase.verifyEqual(diff(toBark(freqHz)), gapBark, 'AbsTol', 1e-9);
+                testCase.verifyEqual(mean(toBark(freqHz)), mean(toBark(knobHz{1})), 'AbsTol', 1e-9);
+            end
+        end
+
+        function crossoversStayInsideTheUsableRange(testCase)
+            internal = config.internalValues();
+            fs = processFrameTest.Fs;
+            top = mue.spaceCrossovers([20000; 20000], fs);
+            bottom = mue.spaceCrossovers([20; 20], fs);
+            testCase.verifyLessThanOrEqual(top(2), internal.maxXoverFractionOfFs * fs * (1 + 1e-12));
+            testCase.verifyGreaterThanOrEqual(bottom(1), internal.minXoverHz * (1 - 1e-12));
+            testCase.verifyGreaterThan(top(2), top(1));
+            testCase.verifyGreaterThan(bottom(2), bottom(1));
+        end
+
+        function crossoverSpacingWorksForMoreBands(testCase)
+            % The code is written for any band count (F01).
+            freqHz = mue.spaceCrossovers([500; 400; 450; 6000], processFrameTest.Fs);
+            testCase.verifyTrue(all(diff(freqHz) > 0));
+            testCase.verifyEqual(freqHz(4), 6000, 'RelTol', 1e-12);
         end
 
         function saturationKeepsSmallSignalsAndLimitsLargeOnes(testCase)

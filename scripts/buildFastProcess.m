@@ -41,7 +41,11 @@ restoreFolder = onCleanup(@() cd(callerFolder));
 % Example inputs tell MATLAB Coder the type and size of every input of
 % mue.processFrame. They come from a real MUE object, so they always match
 % what MUE.process passes. The audio frame may have any number of samples.
+% (A compiled file from before the last code change is expected here, so
+% MUE's message about it is switched off for this one object.)
+previousWarning = warning('off', 'MUE:compiledProcessIsOld');
 inputs = getProcessInputs(MUE);
+warning(previousWarning);
 numChannels = size(inputs.state.loop, 2);
 frameType = coder.typeof(0, [Inf, numChannels], [true, false]);
 
@@ -54,7 +58,17 @@ mexConfig.ResponsivenessChecks = false;
 workFolder = fullfile(tempdir, 'mueFastProcess');
 fprintf('Compiling mue.processFrame into %s ...\n', compiledName);
 clear(compiledName);        % a loaded copy of the file cannot be replaced
-codegen('mue.processFrame', '-config', mexConfig, '-d', workFolder, '-o', compiledName, ...
-    '-args', {frameType, frameType, inputs.state, inputs.controls, inputs.components});
+try
+    codegen('mue.processFrame', '-config', mexConfig, '-d', workFolder, '-o', compiledName, ...
+        '-args', {frameType, frameType, inputs.state, inputs.controls, inputs.components});
+catch buildError
+    if contains(buildError.message, 'Unable to copy') || isfile([compiledName, '.', mexext])
+        error('buildFastProcess:fileInUse', ['The compiled file could not be replaced. ' ...
+            'Another MATLAB session is probably using it (Audio Test Bench with MUE, or ' ...
+            'the panel). Close that session and run buildFastProcess again.\n\n' ...
+            'MATLAB Coder reported:\n%s'], buildError.message);
+    end
+    rethrow(buildError);
+end
 fprintf('Done: %s\nCreate a new MUE object to use it.\n', which(compiledName));
 end

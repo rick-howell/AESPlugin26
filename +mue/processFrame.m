@@ -15,7 +15,7 @@ function [out, state] = processFrame(in, sidechainIn, state, controls, component
 %                     xoverType (1 or 2), xoverHz [numBands-1, 1],
 %                     xoverRes [numBands-1, 1], weighting (1 K, 2 flat),
 %                     upwardRatio, downwardRatio, attackMs, releaseMs, floorDb,
-%                     thresholdDb [numBands, 1], bandGainDb [numBands, 1],
+%                     targetDb [numBands, 1], bandGainDb [numBands, 1],
 %                     mute [numBands, 1], sidechainOn [numBands, 1],
 %                     saturationOn, tempComp, autoGainOn, outputGainDb
 %     components    struct from mue.selectComponentSet
@@ -44,13 +44,9 @@ fs = state.fs;
     numSamples / fs, controls.tempComp);
 
 % --- crossover -----------------------------------------------------------------
-% Sorting makes the lower knob value the low crossover, whichever knob it is.
-% The crossovers then stay a minimum distance apart, so that no band
-% vanishes when two knobs meet: the lower one pushes the upper one up.
-xoverRangeHz = [internal.minXoverHz, internal.maxXoverFractionOfFs * fs];
-knobHz = mue.spaceCrossovers(sort(controls.xoverHz), 1, ...
-    internal.minXoverSpacingOct, xoverRangeHz);
-freqHz = knobHz .* components.xoverFreqScale;
+% Knob order is kept; a knob turned into its neighbour pushes it along, so
+% two crossovers never come closer than one critical band.
+freqHz = mue.spaceCrossovers(controls.xoverHz, fs) .* components.xoverFreqScale;
 resonance = controls.xoverRes .* components.xoverResScale;
 coeffs = mue.designCrossover(freqHz, resonance, fs, controls.xoverType);
 [bands, state.xover] = mue.splitBands(in, state.xover, coeffs);

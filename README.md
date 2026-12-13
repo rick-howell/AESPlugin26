@@ -49,7 +49,7 @@ The picture shows the grid of the generated plug-in as it was on December 12. Si
 
 | Group | Controls |
 |-------|----------|
-| Crossover | Xover Type; Low Xover, High Xover (20 Hz to 20 kHz each; the lower value acts as the low crossover, and the two stay half an octave apart); P1, P2 Resonance (state variable type) |
+| Crossover | Xover Type; Low Xover, High Xover (20 Hz to 20 kHz each; a knob turned into the other pushes it along, at least one critical band apart); P1 Res (SVF), P2 Res (SVF) (resonance, state variable type only) |
 | Loop | Weighting (K-weighted, flat RMS); Upward 1 to 10; Downward 1 to 20; Attack 0.1 to 200 ms; Release 0.1 to 2000 ms; Floor -90 to -20 dB |
 | Each band | Threshold -60 to 0 dB; Gain -24 to +12 dB; Mute |
 | Final stage | Saturation; Part Variation; L/R Mismatch; Temp Comp; Auto Gain; Output -24 to +24 dB |
@@ -97,7 +97,7 @@ All numbers are printed by the scripts in `scripts/` on MATLAB R2026a, with part
 
 **Controls.** `scripts/checkControls.m` sets each of the 26 controls to two or three values and compares the measured change of the output with what the control's name says: 26 of 26 rows pass.
 
-**Checks.** `scripts/checkAll.m`: Code Analyzer 0 messages, 72 unit tests pass, `validateAudioPlugin MUE` passes with generated C++ code. Built with Xcode 27.2 as Audio Unit and VST3; Apple's `auval` reports "AU VALIDATION SUCCEEDED".
+**Checks.** `scripts/checkAll.m`: Code Analyzer 0 messages, 70 unit tests pass, `validateAudioPlugin MUE` passes with generated C++ code. Built with Xcode 27.2 as Audio Unit and VST3; Apple's `auval` reports "AU VALIDATION SUCCEEDED".
 
 ## Known limits
 

@@ -28,7 +28,8 @@ classdef BandGraph < handle
 %   refresh from its timer. pressAt and dragTo take the position in Hz and
 %   dB, so that tests can move the controls without a mouse.
 %
-%   See also mueview.openPanel, mueview.smoothSpectrumDb, mue.spaceCrossovers.
+%   See also mueview.openPanel, mueview.smoothSpectrumDb, mueview.pushCrossovers,
+%   mue.spaceCrossovers.
 
     properties (Constant)
         % Ranges of the controls that the graph can move. They repeat the
@@ -49,7 +50,7 @@ classdef BandGraph < handle
         Plugin          % MUE object
         Style           % struct from mueview.panelStyle
         Graphics        % struct of the drawn objects (see createGraphics)
-        MinSpacingOct   % octaves; smallest distance between the crossovers
+        GapBark         % Bark; smallest distance between the crossovers
         % What the mouse is dragging: "none", "threshold", "xover" or "floor".
         DragKind = "none"
         DragIndex = 0           % band or crossover number of the drag
@@ -62,7 +63,7 @@ classdef BandGraph < handle
             internal = config.internalValues();
             graph.Plugin = plugin;
             graph.Style = style;
-            graph.MinSpacingOct = internal.minXoverSpacingOct;
+            graph.GapBark = internal.minXoverGapBark;
             graph.Axes = graph.createAxes(figureHandle, positionPixels);
             graph.Graphics = graph.createGraphics();
             refresh(graph);
@@ -94,9 +95,11 @@ classdef BandGraph < handle
 
         function xoverHz = shownCrossovers(graph)
             % The crossover frequencies as the signal path uses them: the
-            % lower knob value first, and at least the minimum distance apart.
-            knobHz = sort([graph.Plugin.LowXoverHz; graph.Plugin.HighXoverHz]);
-            xoverHz = mue.spaceCrossovers(knobHz, 1, graph.MinSpacingOct, graph.XoverRangeHz);
+            % knob values, moved apart to the minimum distance when the
+            % knobs are closer than that or have crossed.
+            knobHz = [graph.Plugin.LowXoverHz; graph.Plugin.HighXoverHz];
+            data = getDisplayData(graph.Plugin);
+            xoverHz = mue.spaceCrossovers(knobHz, data.fs);
         end
 
         function tf = isHit(graph, ~)
@@ -147,8 +150,8 @@ classdef BandGraph < handle
                     % the other one when they come within the minimum distance.
                     xoverHz = shownCrossovers(graph);
                     xoverHz(graph.DragIndex) = mouseHz;
-                    xoverHz = mue.spaceCrossovers(xoverHz, graph.DragIndex, ...
-                        graph.MinSpacingOct, graph.XoverRangeHz);
+                    xoverHz = mueview.pushCrossovers(xoverHz, graph.DragIndex, ...
+                        graph.GapBark, graph.XoverRangeHz);
                     graph.Plugin.LowXoverHz = xoverHz(1);
                     graph.Plugin.HighXoverHz = xoverHz(2);
                 case "threshold"
