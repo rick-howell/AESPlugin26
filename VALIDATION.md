@@ -63,6 +63,7 @@ Questions that only listening can answer:
 
 Found by the measurements, for the owner of this part to decide:
 - **Knee and high ratios.** The 6 dB knee is applied to the detected output level. In input level it covers 3 dB times the ratio above Target: 12 dB at 4:1, 60 dB at 20:1. So Downward 20 acts like about 12:1 (the output rises 0.99 dB while the input rises from -12 to 0 dBFS), and with Upward 2 and Downward 20 an input at Target comes out 1.7 dB below Target. Downward 4 follows 4:1 from 12 dB above Target upward. A possible change: divide the knee width by the ratio on each side of Target, so that the knee covers 6 dB of input level (`+mue/makeGainLaw.m`, `+mue/computeGainDb.m`).
+  **Decided (Sahan, December 13): changed** on branch `f10-knee-input-width`. Measured with a 1 kHz tone, mid band alone, Saturation off: at Downward 20 the output rises 0.60 dB while the input rises from -12 to 0 dBFS (before: 1.03 dB; 20:1 gives 0.60); with Upward 2 and Downward 20 an input at Target comes out 0.85 dB below Target (before: 1.87 dB; the rest is the K-weighting, which reads a 1 kHz tone 0.7 dB high, and 0.15 dB of crossover loss). Downward 4 above 12 dB from Target is unchanged. `checkControls`: DownwardRatio at 20 gives -23.50 dBFS (formula -23.4; before -24.2).
 - **Neighbouring bands.** With all three bands on, a 1 kHz tone at -12 dBFS comes out at -19.4 dBFS; with the mid band alone it comes out at -21.1 dBFS. The high band raises the quiet part of the tone that the crossover sends to it.
 
 | Control | Default | Measured | Heard | Proposed change |

@@ -43,10 +43,28 @@ else
     slopeDown = (1 - 1/effectiveDown) * loopGainScale;
 end
 
+% Width of the corner at Target on each side, in detected level. A
+% feedback detector reads the output, and near Target one dB of output
+% level stands for (1 + slope) dB of input level, which is the ratio. Each
+% side is therefore made narrower by its ratio, so that the corner covers
+% about kneeWidthDb of input level at every ratio. Without this, a 6 dB
+% corner in output level reached 60 dB of input level at 20:1. A
+% feedforward detector reads the input, so its corner needs no change.
+halfKneeDb = internal.kneeWidthDb / 2;
+if isFeedback
+    kneeAboveDb = halfKneeDb / (1 + slopeDown);
+    kneeBelowDb = halfKneeDb / (1 + slopeUp);
+else
+    kneeAboveDb = halfKneeDb;
+    kneeBelowDb = halfKneeDb;
+end
+
 law.targetDb    = targetDb;
 law.slopeUp     = slopeUp;
 law.slopeDown   = slopeDown;
-law.kneeWidthDb = internal.kneeWidthDb;
+law.kneeAboveDb = kneeAboveDb;
+law.kneeBelowDb = kneeBelowDb;
+law.limitKneeDb = internal.kneeWidthDb;
 law.maxBoostDb  = internal.maxBoostDb;
 law.maxCutDb    = internal.maxCutDb;
 end

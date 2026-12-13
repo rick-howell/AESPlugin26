@@ -3,9 +3,11 @@ classdef computeGainDbTest < matlab.unittest.TestCase
 
     methods (Static)
         function law = exampleLaw(slopeUp, slopeDown, kneeWidthDb)
-            % A law with Target -24 dB and wide limits, for tests of the slopes.
+            % A law with Target -24 dB, a corner of equal sides and wide
+            % limits, for tests of the slopes.
             law = struct('targetDb', -24, 'slopeUp', slopeUp, 'slopeDown', slopeDown, ...
-                'kneeWidthDb', kneeWidthDb, 'maxBoostDb', 18, 'maxCutDb', 36);
+                'kneeAboveDb', kneeWidthDb/2, 'kneeBelowDb', kneeWidthDb/2, ...
+                'limitKneeDb', kneeWidthDb, 'maxBoostDb', 18, 'maxCutDb', 36);
         end
     end
 
@@ -65,6 +67,53 @@ classdef computeGainDbTest < matlab.unittest.TestCase
             law = computeGainDbTest.exampleLaw(1, 3, 0);
             gainDb = mue.computeGainDb([-30; -24; -18], law);
             testCase.verifyTrue(all(isfinite(gainDb)));
+        end
+
+        function equalSidesGiveTheQuadraticKnee(testCase)
+            % With equal sides the corner is the quadratic knee of Giannoulis,
+            % Massberg and Reiss: the slope moves linearly across the knee.
+            law = computeGainDbTest.exampleLaw(1, 3, 6);
+            errorDb = (-3:0.5:3)';
+            expectedDb = law.slopeDown .* errorDb + (law.slopeUp - law.slopeDown) .* ...
+                (errorDb + 3).^2 / 12;
+            testCase.verifyEqual(mue.computeGainDb(law.targetDb - errorDb, law), ...
+                expectedDb, 'AbsTol', 1e-9);
+        end
+
+        function unequalSidesKeepTheCurveSmoothAndFalling(testCase)
+            % A corner with one short and one long side: gain never rises with
+            % level, and the second output is still the slope of the curve.
+            law = computeGainDbTest.exampleLaw(1, 19, 6);
+            law.kneeAboveDb = 0.15;
+            law.kneeBelowDb = 1.5;
+            % The grid is offset by 0.003 dB so that no point falls exactly on an
+            % end of the corner, where the numerical slope is slightly off.
+            levelDb = (-40:0.01:-10)' + 0.003;
+            step = 1e-5;
+            [gainDb, loopGain] = mue.computeGainDb(levelDb, law);
+            numerical = -(mue.computeGainDb(levelDb + step, law) ...
+                        - mue.computeGainDb(levelDb - step, law)) / (2*step);
+            testCase.verifyLessThanOrEqual(diff(gainDb), 1e-12);
+            testCase.verifyEqual(loopGain, numerical, 'AbsTol', 1e-3);
+        end
+
+        function feedbackCornerCoversTheKneeWidthOfInputLevel(testCase)
+            % Feedback: input level = output level - gain. Outside a corner that
+            % ends half a knee width of INPUT level from Target, the static
+            % curve follows each ratio exactly, also at 20:1.
+            internal = config.internalValues();
+            halfKneeDb = internal.kneeWidthDb / 2;
+            for downwardRatio = [4 20]
+                law = mue.makeGainLaw(-24, 2, downwardRatio, true, 1);
+                outputDb = (-60:0.01:-10)';
+                inputDb = outputDb - mue.computeGainDb(outputDb, law);
+                above = inputDb >= law.targetDb + halfKneeDb + 1e-9 & inputDb < law.targetDb + 12;
+                below = inputDb <= law.targetDb - halfKneeDb - 1e-9 & inputDb > law.targetDb - 12;
+                testCase.verifyEqual(outputDb(above), law.targetDb + ...
+                    (inputDb(above) - law.targetDb) / downwardRatio, 'AbsTol', 1e-9);
+                testCase.verifyEqual(outputDb(below), law.targetDb + ...
+                    (inputDb(below) - law.targetDb) / 2, 'AbsTol', 1e-9);
+            end
         end
 
         function feedbackAndFeedforwardSlopesGiveTheSameRatio(testCase)
