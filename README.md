@@ -45,6 +45,8 @@ With MATLAB R2026a and Xcode 27, `generateAudioPlugin` stops with a message abou
 
 ![MUE control window](docs/ui.png)
 
+The picture shows the grid of the generated plug-in as it was on December 12. Since December 13 the grid is tall (5 columns), in the order of the panel below, and its on/off controls are checkboxes.
+
 | Group | Controls |
 |-------|----------|
 | Crossover | Xover Type; Low Xover, High Xover (20 Hz to 20 kHz each; the lower value acts as the low crossover, and the two stay half an octave apart); P1, P2 Resonance (state variable type) |
@@ -52,14 +54,16 @@ With MATLAB R2026a and Xcode 27, `generateAudioPlugin` stops with a message abou
 | Each band | Threshold -60 to 0 dB; Gain -24 to +12 dB; Mute |
 | Final stage | Saturation; Part Variation; L/R Mismatch; Temp Comp; Auto Gain; Output -24 to +24 dB |
 
-## Band display (MATLAB)
+## The panel (MATLAB)
 
-`plugin = MUE; visualize(plugin)`, or the visualization button of Audio Test Bench, opens a window that shows the spectrum of the input, the three bands, each band's Threshold and level, the Floor and the two crossovers. Drag inside a band to move its Threshold, drag the dashed line to move the Floor, and drag a crossover line to move it; a crossover that meets the other one pushes it along. The window is a MATLAB figure and is not part of a generated VST or Audio Unit, which shows the control grid above.
+![MUE panel](docs/panel.png)
+
+`plugin = MUE; visualize(plugin)`, or the visualization button of Audio Test Bench, opens MUE's own window. The graph shows the spectrum of the input, the three bands, each band's Threshold and level, the Floor and the two crossovers: drag inside a band to move its Threshold, drag the dashed line to move the Floor, and drag a crossover line to move it; a crossover that meets the other one pushes it along. Below the graph are the main knobs (grab anywhere on a knob and move up or down; double-click for the default), the switches of the analog model, and the Advanced button for the remaining controls. The panel is a MATLAB figure; a generated VST or Audio Unit shows the control grid instead, in the same order.
 
 ## Where things are
 
 - `MUE.m`: plug-in class and controls. `+mue/processFrame.m`: the signal flow. One file in `+mue/` per stage.
-- `+mueview/`: the band display in MATLAB.
+- `+mueview/`: the panel in MATLAB.
 - `+config/`: every fixed design value.
 - `tests/`: unit tests. `scripts/`: measurement plots, offline render, build.
 - `FEATURES.md`: every feature considered, its status and the reason for each decision.
@@ -91,7 +95,7 @@ All numbers are printed by the scripts in `scripts/` on MATLAB R2026a, with part
 
 **Controls.** `scripts/checkControls.m` sets each of the 26 controls to two or three values and compares the measured change of the output with what the control's name says: 26 of 26 rows pass.
 
-**Checks.** `scripts/checkAll.m`: Code Analyzer 0 messages, 65 unit tests pass, `validateAudioPlugin MUE` passes with generated C++ code. Built with Xcode 27.2 as Audio Unit and VST3; Apple's `auval` reports "AU VALIDATION SUCCEEDED".
+**Checks.** `scripts/checkAll.m`: Code Analyzer 0 messages, 71 unit tests pass, `validateAudioPlugin MUE` passes with generated C++ code. Built with Xcode 27.2 as Audio Unit and VST3; Apple's `auval` reports "AU VALIDATION SUCCEEDED".
 
 ## Known limits
 
