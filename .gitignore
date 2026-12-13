@@ -26,3 +26,6 @@ audioplugin/
 Thumbs.db
 desktop.ini
 ~$*
+
+# Temporary test bench that validateAudioPlugin writes and deletes again
+testbench_*.m
